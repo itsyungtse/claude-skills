@@ -8,15 +8,22 @@ Personal Claude Code skills and automation.
 
 ## Install on a new Mac
 
-```bash
-npm install -g @anthropic-ai/claude-code   # if not already installed
-brew install gh && gh auth login           # if not already installed
+Prerequisites (skip anything already installed):
 
-mkdir -p ~/repos && gh repo clone itsyungtse/claude-skills ~/repos/claude-skills
-~/repos/claude-skills/install.sh
+```bash
+npm install -g @anthropic-ai/claude-code
+brew install gh && gh auth login
 ```
 
-`install.sh` symlinks everything into `~/.claude/skills`, `~/.claude/commands`, and `~/.claude/scripts`, so `git pull` in this repo keeps them current. It won't overwrite anything that already exists at the destination and isn't a symlink.
+Then, one line to clone (or update) and install:
+
+```bash
+mkdir -p ~/repos && (gh repo clone itsyungtse/claude-skills ~/repos/claude-skills 2>/dev/null || git -C ~/repos/claude-skills pull -q) && ~/repos/claude-skills/install.sh
+```
+
+This repo is **private**, so a `curl | bash` from raw.githubusercontent.com won't work without embedding a token — the line above uses `gh`, which is already authenticated, to clone or pull, then runs `install.sh`. Safe to re-run any time; it's idempotent.
+
+`install.sh` symlinks everything into `~/.claude/skills`, `~/.claude/commands`, and `~/.claude/scripts`, so a later `git pull` in this repo keeps them current. It won't overwrite anything that already exists at the destination and isn't a symlink.
 
 Not handled by the script (per-machine setup):
 - The `navi` MCP server must be connected for navi3-sync's `mcp__navi__*` tools
