@@ -56,20 +56,25 @@ if command -v gh >/dev/null 2>&1 && ! gh auth status >/dev/null 2>&1; then
   echo "  warn    gh is not authenticated — run: gh auth login"
 fi
 
+# An unmatched glob stays literal, so every loop skips a path that isn't really there —
+# without this an empty skills/ would link a file named '*' pointing at nothing.
 echo "Linking skills..."
 for dir in "$REPO_DIR"/skills/*/; do
+  [ -d "$dir" ] || continue
   name="$(basename "$dir")"
   link "$dir" "$CLAUDE_DIR/skills/$name"
 done
 
 echo "Linking commands..."
 for file in "$REPO_DIR"/commands/*.md; do
+  [ -f "$file" ] || continue
   name="$(basename "$file")"
   link "$file" "$CLAUDE_DIR/commands/$name"
 done
 
 echo "Linking scripts..."
 for file in "$REPO_DIR"/scripts/*; do
+  [ -f "$file" ] || continue
   name="$(basename "$file")"
   link "$file" "$CLAUDE_DIR/scripts/$name"
 done

@@ -2,9 +2,20 @@
 
 Personal Claude Code skills and automation.
 
-- `skills/` — custom skills, symlink or copy into `~/.claude/skills/`
-- `commands/` — slash commands, symlink or copy into `~/.claude/commands/`
+- `commands/` — slash commands, symlinked into `~/.claude/commands/`
 - `scripts/navi3-sync.sh` — cron/launchd wrapper that runs `commands/navi3-sync.md` unattended
+
+| command | what it does |
+| --- | --- |
+| `/navi3-setup` | asks for this machine's repo, branch, paths and account ids; writes `~/.claude/navi3-setup.json` |
+| `/new-task` | opens a worktree, implements the task you typed, opens a draft PR |
+| `/navi3-issue-research` | researches each unresearched medium/low-priority issue and comments a plan |
+| `/navi3-issue-ship` | implements one researched issue in a worktree and opens a draft PR |
+| `/navi3-sync` | syncs GitHub issues into the navi project management tool |
+| `/tpm` | talks a feature through and writes a spec, stopping before any code |
+
+A `skills/` directory is also linked if one exists; there is none right now, since `/tpm`
+became a command.
 
 ## Install (a new Mac, or somebody else's)
 
@@ -63,7 +74,7 @@ blocking on a prompt nobody is around to answer. `/new-task` is interactive, so 
 
 ### Reusing these elsewhere
 
-`tpm` is generic. The `navi3-*` and `new-task` commands now take their repo, branch, paths,
+`/tpm` is generic. The `navi3-*` and `new-task` commands now take their repo, branch, paths,
 and accounts from setup, but their **conventions still assume this specific codebase** —
 Elixir/`mix` checks, `priv/repo/migrations` timestamps, re-seed migrations for node catalog
 and agent prompt changes, `mix navi.eval`. Point them at an unrelated project and the setup
