@@ -14,9 +14,12 @@ Personal Claude Code skills and automation.
 | `/navi3-sync` | syncs GitHub issues into the navi project management tool |
 | `/navi-checkout` | surveys every worktree, then pushes only the local work you tick off a checklist |
 | `/tpm` | talks a feature through and writes a spec, stopping before any code |
+| `/facts` | briefs you on the critical facts and implications of an effort, before or after it is built |
+| `/bro` | restates the last message in plain language, no jargon |
 
-A `skills/` directory is also linked if one exists; there is none right now, since `/tpm`
-became a command.
+A `skills/` directory is also linked if one exists; there is none right now — `/tpm`, `/facts`
+and `/bro` are all commands. `/facts` and `/bro` started as skills in
+[backnotprop/bro](https://github.com/backnotprop/bro) and were rewritten as commands here.
 
 ## Install (a new Mac, or somebody else's)
 
