@@ -1,20 +1,48 @@
 #!/bin/bash
 # Symlinks this repo's skills/commands/scripts into ~/.claude/*.
-# Run from anywhere after cloning: ~/repos/claude-skills/install.sh
+# Run from anywhere after cloning, from wherever you keep the clone:
+#   ~/repos/claude-skills/install.sh            link, keep anything already there
+#   ~/repos/claude-skills/install.sh --force    replace real files, keeping a .bak
 
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLAUDE_DIR="$HOME/.claude"
+FORCE=0
+shadowed=0
+
+usage() {
+  echo "usage: install.sh [--force]"
+  echo "  --force  replace a real file/dir at the destination with the symlink,"
+  echo "           moving the old one to <destination>.bak"
+}
+
+for arg in "$@"; do
+  case "$arg" in
+    -f|--force) FORCE=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "unknown option: $arg" >&2; usage >&2; exit 1 ;;
+  esac
+done
 
 link() {
   local src="$1" dst="$2"
   mkdir -p "$(dirname "$dst")"
   if [ -L "$dst" ]; then
-    ln -sf "$src" "$dst"
+    # -n, or a dst that already links to a directory gets followed and the new
+    # link lands inside that directory instead of replacing it.
+    ln -sfn "$src" "$dst"
     echo "  linked  $dst"
   elif [ -e "$dst" ]; then
-    echo "  skip    $dst (already exists, not a symlink — remove it manually first if you want to replace it)"
+    if [ "$FORCE" -eq 1 ]; then
+      rm -rf "$dst.bak"
+      mv "$dst" "$dst.bak"
+      ln -s "$src" "$dst"
+      echo "  replaced $dst (old copy kept at $dst.bak)"
+    else
+      echo "  SKIP    $dst — a real file/dir is already there, so this repo's version is NOT in use"
+      shadowed=$((shadowed + 1))
+    fi
   else
     ln -s "$src" "$dst"
     echo "  linked  $dst"
@@ -47,6 +75,12 @@ for file in "$REPO_DIR"/scripts/*; do
 done
 
 echo ""
+if [ "$shadowed" -gt 0 ]; then
+  echo "$shadowed destination(s) were SKIPPED — real files already sitting there shadow this"
+  echo "repo, so editing the repo will have no effect on them. Re-run with --force to replace"
+  echo "them (each old copy is kept as <destination>.bak)."
+  echo ""
+fi
 echo "Done. Not handled by this script (do these separately):"
 echo "  - navi MCP server must be connected for navi3-sync's mcp__navi__* tools to work"
 echo "  - gh must be authed with access to gaia-rd/navi3 for navi3-sync's gh commands"
