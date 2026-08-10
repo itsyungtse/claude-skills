@@ -12,6 +12,7 @@ Personal Claude Code skills and automation.
 | `/navi3-issue-research` | researches each unresearched medium/low-priority issue and comments a plan |
 | `/navi3-issue-ship` | implements one researched issue in a worktree and opens a draft PR |
 | `/navi3-sync` | syncs GitHub issues into the navi project management tool |
+| `/navi-checkout` | surveys every worktree, then pushes only the local work you tick off a checklist |
 | `/tpm` | talks a feature through and writes a spec, stopping before any code |
 
 A `skills/` directory is also linked if one exists; there is none right now, since `/tpm`
@@ -30,7 +31,7 @@ Then one line to clone (or update) and install. Keep the clone wherever you like
 `install.sh` works out its own location:
 
 ```bash
-mkdir -p ~/repos && (gh repo clone itsyungtse/claude-skills ~/repos/claude-skills 2>/dev/null || git -C ~/repos/claude-skills pull -q) && ~/repos/claude-skills/install.sh
+D=~/Documents/GitHub && mkdir -p $D && (gh repo clone itsyungtse/claude-skills $D/claude-skills 2>/dev/null || git -C $D/claude-skills pull -q) && $D/claude-skills/install.sh
 ```
 
 This repo is **private**, so a `curl | bash` from raw.githubusercontent.com won't work without embedding a token — the line above uses `gh`, which is already authenticated, to clone or pull, then runs `install.sh`. Anyone else needs to be granted access to the repo first, otherwise the clone step fails.
