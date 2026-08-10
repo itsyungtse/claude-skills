@@ -41,14 +41,36 @@ Two things to know:
 - **Don't move or rename the clone** after installing, or every link breaks. If you do move
   it, re-run `install.sh` from the new location to repoint them.
 
+## First run: `/navi3-setup`
+
+Nothing here hardcodes a machine. `/new-task`, `/navi3-issue-research`, `/navi3-issue-ship`,
+and `/navi3-sync` read their repo, base branch, paths, and account ids from
+`~/.claude/navi3-setup.json`, and `/navi3-setup` is the command that writes that file — it
+asks for each value, offering whatever it can detect as the default. Run it once in Claude
+Code after installing:
+
+```
+/navi3-setup
+```
+
+Re-run it any time to change a value. The file is per-machine and stays out of git, since it
+holds one person's paths and ids.
+
+`/navi3-setup` is the only command allowed to ask questions, which is what lets the other
+three run unattended: they read the file and, if it isn't there, stop and say so rather than
+blocking on a prompt nobody is around to answer. `/new-task` is interactive, so it just runs
+`/navi3-setup` for you.
+
 ### Reusing these elsewhere
 
-`skills/tpm` is generic. The `navi3-*` and `new-task` commands are not — they hardcode the
-`gaia-rd/navi3` repo, its `v1.0-release` base branch, the `itsyungtse` GitHub account, and
-absolute paths under `/Users/jayce`. Edit those before expecting them to work on another
-machine or another project.
+`tpm` is generic. The `navi3-*` and `new-task` commands now take their repo, branch, paths,
+and accounts from setup, but their **conventions still assume this specific codebase** —
+Elixir/`mix` checks, `priv/repo/migrations` timestamps, re-seed migrations for node catalog
+and agent prompt changes, `mix navi.eval`. Point them at an unrelated project and the setup
+part will work while those steps won't apply.
 
 Not handled by the script (per-machine setup):
-- The `navi` MCP server must be connected for navi3-sync's `mcp__navi__*` tools
-- `gh` must be authenticated with access to `gaia-rd/navi3`
+- Run `/navi3-setup` once, as above
+- The `navi` MCP server must be connected for navi3-sync's `mcp__navi__*` tools — and it must be connected *during* `/navi3-setup`, or the two navi ids are left null
+- `gh` must be authenticated with access to the repo you configure
 - navi3-sync's hourly run isn't wired to real cron/launchd anywhere yet — `scripts/navi3-sync.sh` is ready for a launchd job, or recreate the session-scoped `/loop` on the new machine

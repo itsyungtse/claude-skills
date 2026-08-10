@@ -82,6 +82,8 @@ if [ "$shadowed" -gt 0 ]; then
   echo ""
 fi
 echo "Done. Not handled by this script (do these separately):"
-echo "  - navi MCP server must be connected for navi3-sync's mcp__navi__* tools to work"
-echo "  - gh must be authed with access to gaia-rd/navi3 for navi3-sync's gh commands"
+echo "  - run /navi3-setup once in Claude Code — it asks for this machine's repo, base branch,"
+echo "    paths and account ids and writes ~/.claude/navi3-setup.json, which the other commands read"
+echo "  - navi MCP server must be connected for navi3-sync's mcp__navi__* tools to work, and"
+echo "    connected during /navi3-setup or the two navi ids are left null"
 echo "  - navi3-sync's hourly automation is not wired to real cron/launchd yet — scripts/navi3-sync.sh is ready but needs a launchd job, or recreate the session-scoped loop with /loop"

@@ -1,9 +1,9 @@
 ---
-description: Create a navi3 worktree off v1.0-release, implement the task you typed, and open a draft PR
+description: Create a worktree in the configured repo, implement the task you typed, and open a draft PR
 argument-hint: <要做的事>
 ---
 
-在 `gaia-rd/navi3` 開一個新的 worktree，實作使用者交代的任務，驗證，然後開 draft PR。
+在設定好的 repo 開一個新的 worktree，實作使用者交代的任務，驗證，然後開 draft PR。
 
 任務內容：
 
@@ -11,10 +11,21 @@ $ARGUMENTS
 
 任務沒寫或寫得太模糊到沒辦法決定要動哪些檔案時，先問清楚再動工——這是互動式指令，使用者就在旁邊。但只問真正會改變作法的問題，其餘自己判斷。
 
-固定事實，直接用，不要重新推導：
-- Repo `gaia-rd/navi3`。主 checkout `/Users/jayce/Documents/GitHub/navi3`。base branch 是 **`v1.0-release`**，永遠不是 `main`（main 落後約 1250 個 commit）。
-- Worktree 放在 `/Users/jayce/Documents/GitHub/navi3-worktrees/<slug>`。
-- PR 指派給 GitHub 帳號 `itsyungtse`（Jayce Deng）。
+## 設定
+
+這台機器的路徑和帳號放在 `~/.claude/navi3-setup.json`。**第一步先讀它**：
+
+```bash
+cat ~/.claude/navi3-setup.json
+```
+
+檔案不存在或壞掉：用 Skill 工具跑 **`navi3-setup`** 把它建起來，回來再繼續。這是互動式指令，使用者就在旁邊，不要因為沒設定就停掉。
+
+底下寫成 `<cfg.某個 key>` 的地方，一律代換成那個檔案裡的值，不要自己推導、也不要沿用你在別的地方看過的路徑：`<cfg.repo>`、`<cfg.base_branch>`、`<cfg.checkout>`、`<cfg.worktrees_dir>`、`<cfg.github_login>`、`<cfg.pr_assignee>`。
+
+**base branch 一律用 `<cfg.base_branch>`**，不要改用 repo 的預設 branch——這個 repo 的預設 branch 落後很多，走錯 PR 就開到錯的地方去了。
+
+其餘 `<...>` 是要你當下填的東西（`<slug>`、`<branch>`、`<NUMBER>`），跟設定無關。
 
 ## Steps
 
@@ -23,16 +34,16 @@ $ARGUMENTS
 2. **開 worktree**，base 要現拉：
 
    ```bash
-   cd /Users/jayce/Documents/GitHub/navi3
-   git fetch origin v1.0-release
+   cd <cfg.checkout>
+   git fetch origin <cfg.base_branch>
    git worktree add -b <type>/<slug> \
-     /Users/jayce/Documents/GitHub/navi3-worktrees/<slug> origin/v1.0-release
+     <cfg.worktrees_dir>/<slug> origin/<cfg.base_branch>
    ```
 
    `<type>/<slug>` 走 Conventional Commits——`fix/`、`feat/`、`refactor/`、`chore/` 加一個描述這次改動的英文 kebab slug（例如 `fix/workflow-loop-branch-wiring`）。任務是中文也要翻成英文 slug。**絕不**從自動產生的 `claude/<slug>` branch 開 PR。路徑或 branch 已存在就換一個名字，不要重用。
 
 3. **跑任何東西之前先把 worktree 設好：**
-   - `ln -s /Users/jayce/Documents/GitHub/navi3/deps <worktree>/deps`——`deps/` 是 gitignored，新 worktree 裡沒有。`_build` 留在本地，讓這個 branch 編到自己的 build dir。
+   - `ln -s <cfg.checkout>/deps <worktree>/deps`——`deps/` 是 gitignored，新 worktree 裡沒有。`_build` 留在本地，讓這個 branch 編到自己的 build dir。
    - 只有改動碰到 `frontend/` 才需要：`cd <worktree>/frontend && npm ci`——`node_modules` 是 gitignored，沒跑這個每個指令都會死在 `Cannot find module 'react'`。
    - 從這裡開始，你讀或改的每一個路徑都是 **worktree 相對的**。誤改主 checkout 的絕對路徑是這個指令最常見的失敗。
 
@@ -52,7 +63,7 @@ $ARGUMENTS
    - **不要**跑 `mix ecto.migrate`——app 開機時會自己對 `gaia_dev` migrate，而且 worktree 裡的 migration 主 checkout 也看不到。
    - RAG fixture 測試掛在 tantivy lock 是 dev server 佔著 `/tmp`（issue #244），不是你這次改動造成的。
 
-   接著用 Skill 工具跑 **`/code-review`**，範圍 `git diff origin/v1.0-release`，working directory 設在 worktree。範圍內又明確壞掉的自己修，修完重跑那項檢查；需要人拍板的就回報，不要自己決定。
+   接著用 Skill 工具跑 **`/code-review`**，範圍 `git diff origin/<cfg.base_branch>`，working directory 設在 worktree。範圍內又明確壞掉的自己修，修完重跑那項檢查；需要人拍板的就回報，不要自己決定。
 
    **絕不回報一個你拿不出輸出的檢查。** 檢查沒過但修法超出任務範圍，照樣開 draft PR，在 Notes 直說哪裡沒過。
 
@@ -69,12 +80,12 @@ $ARGUMENTS
 7. **開 draft PR：**
 
    ```bash
-   gh pr create --repo gaia-rd/navi3 --base v1.0-release --head <branch> --draft \
+   gh pr create --repo <cfg.repo> --base <cfg.base_branch> --head <branch> --draft \
      --title "<zh-TW title>" --body-file <scratchpad>/pr-body.md \
-     --assignee itsyungtse
+     --assignee <cfg.pr_assignee>
    ```
 
-   是 assignee 不是 reviewer：`gh` token 就是以 `itsyungtse` 身分認證，所以 PR 的作者是那個帳號，而 GitHub 不讓你把 review 指派給 PR 自己的作者。`--reviewer itsyungtse` 不會報錯——`gh` 回 exit 0 然後靜靜地誰都沒設，看起來像成功。指派才是真的讓這個 PR 進 Jayce 的清單。兩種情況都用 `gh pr view <url> --json assignees,isDraft,baseRefName` 驗，沒確認過的 reviewer 不要回報。
+   用 assignee，不要用 reviewer。`<cfg.pr_assignee>` 和 `<cfg.github_login>` 是同一個帳號時（一個人自己用的常態），`--reviewer` 根本設不起來：`gh` 是以那個帳號認證的，所以 PR 作者就是它，而 GitHub 不讓你把 review 指派給 PR 自己的作者。這種失敗還很陰——`gh` 回 exit 0 然後靜靜地誰都沒設，看起來像成功。指派才是真的讓 PR 進到那個人的清單。兩種情況都用 `gh pr view <url> --json assignees,isDraft,baseRefName` 驗，沒確認過的 reviewer 不要回報。
 
    Title 和 body 是讀起來自然的台灣中文——不要 emoji、不要中英夾雜、不要翻譯腔。程式碼識別字、路徑、指令維持英文。Body 就 **這兩段**，全文 300 字以內（貼之前先數），一個 bullet 一個動作、不附理由，**不要驗證區塊**：
 

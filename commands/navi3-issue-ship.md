@@ -1,24 +1,35 @@
 ---
-description: Implement the next researched medium/low-priority gaia-rd/navi3 issue in a worktree and open a draft PR
+description: Implement the next researched medium/low-priority issue in a worktree and open a draft PR
 ---
 
-Take **one** open `gaia-rd/navi3` issue labelled `priority: medium` or `priority: low` that already carries a research + execution plan comment, implement that plan in a fresh worktree branched off `v1.0-release`, code-review it, and open a **draft** PR. This runs unattended (cron / `/loop`) as well as on-demand — do not ask questions, do **exactly one issue per invocation**, and finish with a terse summary.
+Take **one** open issue labelled `priority: medium` or `priority: low` in the configured repo that already carries a research + execution plan comment, implement that plan in a fresh worktree branched off the configured base branch, code-review it, and open a **draft** PR. This runs unattended (cron / `/loop`) as well as on-demand — do not ask questions, do **exactly one issue per invocation**, and finish with a terse summary.
+
+## Setup
+
+This machine's paths and accounts live in `~/.claude/navi3-setup.json`. Read it before anything else:
+
+```bash
+cat ~/.claude/navi3-setup.json
+```
+
+Missing or unparseable → **stop** and report `setup missing — run /navi3-setup once`. Do not ask the user for the values and do not guess them: this command runs unattended, so there may be nobody there to answer.
+
+Anything written `<cfg.key>` below is a value from that file: `<cfg.repo>`, `<cfg.base_branch>`, `<cfg.checkout>`, `<cfg.worktrees_dir>`, `<cfg.github_login>`, `<cfg.pr_assignee>`. Every other `<...>` — `<slug>`, `<branch>`, `<NUMBER>` — is a placeholder you fill in at runtime.
+
+**Always branch from and target `<cfg.base_branch>`**, never the repo's default branch. Teams stack work on a release branch while the default branch sits far behind, so guessing here sends the PR to the wrong place.
 
 Fixed facts — use these directly, do not re-derive:
-- Repo `gaia-rd/navi3`. Main checkout `/Users/jayce/Documents/GitHub/navi3`. Base branch is **`v1.0-release`**, never `main` (main is ~1250 commits stale).
 - Labels are exactly `priority: medium` and `priority: low` (with the space).
 - Plan marker: `<!-- navi3-issue-research -->` — a comment containing it holds the 現況 / 問題根因 / 執行計畫 / 風險與待確認 block written by `/navi3-issue-research`. **No such comment means the issue is not ready — skip it.**
 - Done marker: `<!-- navi3-issue-ship -->` — the first line of the comment this command posts after opening a PR. An issue that already has a comment containing it is **done**; never pick it again.
 - Blocked marker: `<!-- navi3-issue-ship-blocked -->` — the first line of the comment this command posts when the plan needs a human decision. An issue that already has one is **waiting on a human**; never pick it again until a person clears it.
-- PR reviewer: GitHub login `itsyungtse` (Jayce Deng).
-- Worktrees live at `/Users/jayce/Documents/GitHub/navi3-worktrees/<slug>`.
 
 ## Steps
 
 1. **Fetch candidates in one call** — `--json comments` returns full comment bodies, so this covers the label filter, the ready check, and the already-done check at once:
 
    ```bash
-   gh issue list --repo gaia-rd/navi3 --state open --limit 300 \
+   gh issue list --repo <cfg.repo> --state open --limit 300 \
      --json number,title,url,labels,comments
    ```
 
@@ -29,12 +40,12 @@ Fixed facts — use these directly, do not re-derive:
 3. **Guard against a PR that already exists** for the picked issue (the done marker can be missing if a previous run died mid-way):
 
    ```bash
-   gh pr list --repo gaia-rd/navi3 --state all --search "#<NUMBER>" --json number,state,title,url
+   gh pr list --repo <cfg.repo> --state all --search "#<NUMBER>" --json number,state,title,url
    ```
 
    If a PR already references it, skip this issue, post nothing, and re-run step 2 on the next candidate — once. Do not loop through the whole backlog.
 
-4. **Read the plan verbatim** — `gh issue view --repo gaia-rd/navi3 <NUMBER> --json title,body,labels,comments,url`. The newest plan-marker comment wins if there is more than one. Then branch on what the plan says:
+4. **Read the plan verbatim** — `gh issue view --repo <cfg.repo> <NUMBER> --json title,body,labels,comments,url`. The newest plan-marker comment wins if there is more than one. Then branch on what the plan says:
    - Plan concludes the issue is **already fixed / stale / no code change needed** → open no PR. Post the done-marker comment quoting that conclusion, report it, and stop. Do **not** close or relabel the issue — a human decides that.
    - Plan's 風險與待確認 contains anything a human has to decide — a product call, a schema or architecture choice, "待決定 / 需要人拍板 / 需確認", or a step whose 驗證 depends on such a call → **stop before writing any code.** Do not create the worktree, do not implement the unblocked parts, do not open a PR. Instead:
      1. Post the blocked-marker comment on the issue with `--body-file`, listing each decision as its own bullet, in zh-TW:
@@ -55,16 +66,16 @@ Fixed facts — use these directly, do not re-derive:
 5. **Create the worktree** off the freshly fetched base:
 
    ```bash
-   cd /Users/jayce/Documents/GitHub/navi3
-   git fetch origin v1.0-release
+   cd <cfg.checkout>
+   git fetch origin <cfg.base_branch>
    git worktree add -b <type>/<slug> \
-     /Users/jayce/Documents/GitHub/navi3-worktrees/<slug> origin/v1.0-release
+     <cfg.worktrees_dir>/<slug> origin/<cfg.base_branch>
    ```
 
    `<type>/<slug>` follows Conventional Commits — `fix/`, `feat/`, `refactor/`, `chore/` plus a short English kebab slug describing the change (e.g. `fix/workflow-loop-branch-wiring`). **Never** open a PR from an auto-generated `claude/<slug>` branch. If that path or branch already exists, pick the next candidate from step 2 instead of reusing it.
 
 6. **Set the worktree up before running anything in it:**
-   - `ln -s /Users/jayce/Documents/GitHub/navi3/deps <worktree>/deps` — `deps/` is gitignored and absent in a fresh worktree. Leave `_build` local so the branch compiles into its own build dir.
+   - `ln -s <cfg.checkout>/deps <worktree>/deps` — `deps/` is gitignored and absent in a fresh worktree. Leave `_build` local so the branch compiles into its own build dir.
    - Only if the change touches `frontend/`: `cd <worktree>/frontend && npm ci` — `node_modules` is gitignored, and without this every command dies with `Cannot find module 'react'`.
    - Every path you read or edit from here on is **worktree-relative**. Editing the main checkout's absolute paths by mistake is the single most common failure of this command.
 
@@ -101,14 +112,14 @@ Fixed facts — use these directly, do not re-derive:
      - Agent prompt or tool-surface changes: `mix navi.eval --case <file>/<case>`.
      - Do **not** run `mix ecto.migrate` — the app auto-migrates on boot against `gaia_dev`, and a worktree-only migration is not visible to the main checkout anyway.
      - RAG fixture tests failing on a tantivy lock is the dev server holding `/tmp` (issue #244), not this change.
-   - **Run `/code-review`** via the Skill tool over `git diff origin/v1.0-release`, with the worktree as the working directory.
+   - **Run `/code-review`** via the Skill tool over `git diff origin/<cfg.base_branch>`, with the worktree as the working directory.
    - **Check the change against data already shipped**, not just the diff: presets in `priv/workflow_presets/`, seeded catalog rows, existing workflow jsonb. A behaviour change that reads as correct in the code can still be wrong for records already out there. This is where a regression hides that no test will catch.
    - **Fix what is clearly in scope and broken**, then re-run the affected check. Anything needing a product or architecture call, it reports instead — it has no more authority to decide than the builder did.
    - It must **not** commit, push, comment on GitHub, or open a PR.
 
    It returns: each command it ran with **verbatim output** (not a summary — "85 tests, 0 failures" is the evidence, "tests pass" is not), what `/code-review` raised, what it fixed, what it deliberately left, and any consequence for shipped data.
 
-9. **Gate on evidence, not on either agent's word.** Read the diff yourself (`git diff origin/v1.0-release`) before going near a PR — two agents have now told you a story about this code and you have read neither line of it.
+9. **Gate on evidence, not on either agent's word.** Read the diff yourself (`git diff origin/<cfg.base_branch>`) before going near a PR — two agents have now told you a story about this code and you have read neither line of it.
 
    Then check the checker's report is actually evidence: if it claims a check passed without the command's real output, run that command yourself before you report it. **Never report a check nobody can show you the output of.**
 
@@ -131,12 +142,12 @@ Fixed facts — use these directly, do not re-derive:
 11. **Open the draft PR:**
 
     ```bash
-    gh pr create --repo gaia-rd/navi3 --base v1.0-release --head <branch> --draft \
+    gh pr create --repo <cfg.repo> --base <cfg.base_branch> --head <branch> --draft \
       --title "<zh-TW title>" --body-file <scratchpad>/pr-<NUMBER>-body.md \
-      --assignee itsyungtse
+      --assignee <cfg.pr_assignee>
     ```
 
-    Assignee, not reviewer: the `gh` token authenticates AS `itsyungtse`, so that account authors the PR, and GitHub refuses to request a review from a PR's own author. `--reviewer itsyungtse` is not an error — `gh` exits 0 and silently sets nobody, which reads as success. Assigning is what actually puts the PR on Jayce's list. Verify either way with `gh pr view <url> --json assignees,isDraft,baseRefName`; never report a reviewer you did not confirm.
+    Assignee, not reviewer. When `<cfg.pr_assignee>` and `<cfg.github_login>` are the same account — the normal case for one person working alone — a reviewer cannot be set at all: `gh` authenticates AS that account, so it authors the PR, and GitHub refuses to request a review from a PR's own author. The failure is silent, too: `--reviewer <cfg.pr_assignee>` exits 0 and sets nobody, which reads as success. Assigning is what actually puts the PR on that person's list. Verify either way with `gh pr view <url> --json assignees,isDraft,baseRefName`; never report a reviewer you did not confirm.
 
     Title and body are zh-TW that reads as natural Taiwanese — no emoji, no English-word swaps, no calques. Code identifiers, paths, and commands stay in English. The body is **exactly these two sections**, under 300 字 total (count before posting), one action per bullet with no reason attached, and **no verification section**:
 
