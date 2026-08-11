@@ -67,41 +67,8 @@ cat ~/.claude/navi3-setup.json
 
    **絕不回報一個你拿不出輸出的檢查。** 檢查沒過但修法超出任務範圍，照樣開 draft PR，在 Notes 直說哪裡沒過。
 
-6. **Commit**——英文，Conventional Commits，不要 emoji：
+6. **Commit、push、開 draft PR**——用 Skill 工具跑 **`open-draft-pr`**，在 worktree 裡跑。commit 格式、push 後的確認、PR title/body 寫法、assignee 而不是 reviewer、開完怎麼驗，規則全都在那個指令裡，這裡不重複。任務有對應的 issue 編號就一起傳給它（`/open-draft-pr #<NUMBER>`）。
 
-   ```
-   <type>(<scope>): <subject>
-
-   Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
-   ```
-
-   任務有對應的 issue 編號就多加一行 `Refs #<NUMBER>`。只 stage 你改過的檔案。然後 `git push -u origin <branch>`，緊接著 `git status -sb` 確認真的推上去了——這裡的 auto-push 兩個方向都不可靠。
-
-7. **開 draft PR：**
-
-   ```bash
-   gh pr create --repo <cfg.repo> --base <cfg.base_branch> --head <branch> --draft \
-     --title "<zh-TW title>" --body-file <scratchpad>/pr-body.md \
-     --assignee <cfg.pr_assignee>
-   ```
-
-   用 assignee，不要用 reviewer。`<cfg.pr_assignee>` 和 `<cfg.github_login>` 是同一個帳號時（一個人自己用的常態），`--reviewer` 根本設不起來：`gh` 是以那個帳號認證的，所以 PR 作者就是它，而 GitHub 不讓你把 review 指派給 PR 自己的作者。這種失敗還很陰——`gh` 回 exit 0 然後靜靜地誰都沒設，看起來像成功。指派才是真的讓 PR 進到那個人的清單。兩種情況都用 `gh pr view <url> --json assignees,isDraft,baseRefName` 驗，沒確認過的 reviewer 不要回報。
-
-   Title 和 body 是讀起來自然的台灣中文——不要 emoji、不要中英夾雜、不要翻譯腔。程式碼識別字、路徑、指令維持英文。Body 就 **這兩段**，全文 300 字以內（貼之前先數），一個 bullet 一個動作、不附理由，**不要驗證區塊**：
-
-   ```markdown
-   ## Changes
-
-   - <動作>
-   - <動作>
-
-   ## Notes
-
-   - <只有 reviewer 真的需要知道的事：沒跑的檢查、跳過的 review 建議>
-   ```
-
-   有對應 issue 就在 Notes 第一條放 `Closes #<NUMBER>`。一律 `--body-file`，不要 `--body`——多行中文被 shell 引號吃掉會亂。
-
-8. **回報**（簡短）：branch、worktree 路徑、PR URL、`/code-review` 提了什麼又修了什麼、跑了哪些驗證指令和實際結果、有沒有留下沒做的部分。
+7. **回報**（簡短）：branch、worktree 路徑、PR URL、`/code-review` 提了什麼又修了什麼、跑了哪些驗證指令和實際結果、有沒有留下沒做的部分。
 
 Worktree 留著不要清，方便檢查。不要把 PR 標成 ready for review，不要 merge。

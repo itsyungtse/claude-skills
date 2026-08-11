@@ -9,6 +9,7 @@ Personal Claude Code skills and automation.
 | --- | --- |
 | `/navi3-setup` | asks for this machine's repo, branch, paths and account ids; writes `~/.claude/navi3-setup.json` |
 | `/new-task` | opens a worktree, implements the task you typed, opens a draft PR |
+| `/open-draft-pr` | commits, pushes, and opens a draft PR for work already finished on the current branch |
 | `/navi3-issue-research` | researches each unresearched medium/low-priority issue and comments a plan |
 | `/navi3-issue-ship` | implements one researched issue in a worktree and opens a draft PR |
 | `/navi3-sync` | syncs GitHub issues into the navi project management tool |
