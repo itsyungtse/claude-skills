@@ -17,8 +17,8 @@ Personal Claude Code skills and automation.
 | `/tpm` | talks a feature through and writes a spec, stopping before any code |
 | `/facts` | briefs you on the critical facts and implications of an effort, before or after it is built |
 | `/bro` | restates the last message in plain language, no jargon |
-| `/explain-in-sequence-diagram` | traces a flow in the real code and draws it as a Mermaid sequence diagram |
-| `/explain-in-activity-diagram` | traces a process in the real code and draws it as a Mermaid activity diagram (flowchart) |
+| `/explain-in-sequence-diagram` | traces a flow in the real code and draws it as an ASCII sequence diagram, readable straight in the terminal |
+| `/explain-in-activity-diagram` | traces a process in the real code and draws it as an ASCII activity diagram, readable straight in the terminal |
 
 A `skills/` directory is also linked if one exists; there is none right now — `/tpm`, `/facts`
 and `/bro` are all commands. `/facts` and `/bro` started as skills in
