@@ -6,76 +6,87 @@ allowed-tools: Read, Grep, Glob, Write
 
 # Explain me
 
-同一個東西講三遍，一遍比一遍深。讀者是同一個人——他從第一輪建立直覺，第二輪換成正確的模型，
-第三輪才拿到能真的動手用的細節。
+Explain one thing three times, each pass deeper than the last. It is the same reader throughout:
+round one gives them an intuition, round two swaps it for a correct model, round three hands them
+the detail they need to actually work with it.
 
-要解釋的對象：
+The thing to explain, if the user typed one:
 
 $ARGUMENTS
 
-如果上面是空的，就用使用者目前在編輯器裡選取的內容；再沒有的話，用這段對話剛剛在處理的東西。
-真的無法判斷時，只問**一個**問題，列出你找到的 2–3 個候選，然後開始解釋。
+If that is empty, use whatever the user has selected in their editor; failing that, whatever was
+just being discussed or worked on in this conversation. If even that is ambiguous, ask **one**
+question naming the 2–3 candidates you found, then start explaining.
 
-## 先讀程式碼
+## Read the code first
 
-如果解釋的對象是這個 repo 裡的東西，先用 `Grep` / `Glob` / `Read` 把它實際的行為讀出來再寫。
-三輪都在講同一份真實的程式碼，不是三種說法。第三輪要能指到 `file.ts:42`。
+If the subject lives in this repo, use `Grep` / `Glob` / `Read` to find out what it actually does
+before writing a word. All three rounds describe one real piece of code — not three stories about
+it. Round three should be able to point at `file.ts:42`.
 
-不確定的地方直說「這裡我沒驗證」，不要為了讓比喻漂亮而編。
+Where you are unsure, say "I did not verify this". Never invent behaviour to keep an analogy tidy.
 
-## 這支命令適合嗎？
+## Is this the right command?
 
-這支命令回答的是「這是什麼、為什麼要有它」，讀者從零開始。如果問題其實是**形狀**——
-誰呼叫誰、哪一步先發生——文字講三遍不如一張圖：跨服務、跨程序的流程用
-`/explain-in-sequence-diagram`，單一程序裡的分支與迴圈用 `/explain-in-activity-diagram`。
-兩者可以搭配：第三輪需要交代順序時，直接在那一輪畫一張。
+This command answers "what is this, and why does it exist" for a reader starting from zero. If the
+question is really about **shape** — who calls whom, what happens first — a diagram beats three
+rounds of prose: use `/explain-in-sequence-diagram` for a flow across services or processes, and
+`/explain-in-activity-diagram` for branches and loops inside one process. They combine, too: if
+round three needs to establish an ordering, just draw one there.
 
-## 語言
+## Language
 
-**一律用繁體中文。** 技術名詞留英文（cache, race condition, transaction, closure），不要硬翻。
-第一輪的名詞可以先用中文講白話，但要把英文原字用括號附上一次，讀者之後才認得出來。
+**Always write in Traditional Chinese.** Keep technical terms in English (cache, race condition,
+transaction, closure) rather than forcing a translation. Round one may introduce a term in plain
+Chinese, but attach the English word in parentheses once, so the reader recognises it later.
 
-## 三輪
+## The three rounds
 
-### 第一輪 — 講給小學生聽
+### Round one — for a primary-school kid
 
-- 只用生活裡看得到的東西打比方，不要出現任何程式碼。
-- 一次只講一件事：這東西**在做什麼**、**為什麼有人需要它**。
-- 3–5 句話。短句。不要「也就是說」「換句話說」這種墊字。
-- 比喻要選會撐得住第二輪的那種——你等一下要在它上面加東西，不是推翻它。
+- Analogies drawn only from things you can see in daily life. No code at all.
+- One idea at a time: **what it does**, and **why anyone needs it**.
+- 3–5 sentences. Short ones. No "in other words" padding.
+- Pick an analogy that survives round two — you are about to build on it, not retract it.
 
-### 第二輪 — 講給高中生聽
+### Round two — for a high-school student
 
-- 沿用第一輪的比喻，然後說清楚它**哪裡不準**——這句通常是整段最有價值的一句。
-- 帶入真正的機制：資料長什麼樣、步驟的順序、誰負責什麼。
-- 可以有一小段 pseudo code 或一個具體的輸入 / 輸出例子。
-- 一段文字加 3–5 個 bullet 就好。
+- Reuse round one's analogy, then say exactly **where it breaks**. That sentence is usually the
+  most valuable one in the whole round.
+- Bring in the real mechanism: what the data looks like, the order of the steps, who owns what.
+- A short block of pseudo code, or one concrete input / output example, is welcome.
+- One paragraph plus 3–5 bullets is enough.
 
-### 第三輪 — 講給職業軟體工程師聽
+### Round three — for a professional software engineer
 
-**寫成官方文件的口氣**，而且是寫得好的那種——Vue 官方文件是標準：術語一律用套件／框架自己的
-正式名稱，但句子平鋪直敘、不繞、不炫技，一個概念一段，需要時直接上最小可執行的範例。
+**Write it in the voice of official documentation** — the well-written kind. Vue's docs are the
+standard: use the library's or framework's own formal terminology, but keep the sentences plain,
+unhedged and unshowy; one concept per paragraph; a minimal runnable example where it helps.
 
-**三到五段，含一個例子。** 這一輪最容易寫過頭：下面每一個要點都值得寫，但不是每次都要全寫。
-挑這個對象上最會咬到人的兩三項，其他的不寫。
+**Three to five paragraphs, one example.** This is the round that runs long. Every bullet below is
+worth writing, but not every time — pick the two or three that actually bite for this subject and
+drop the rest.
 
-- **用官方文件的詞彙。** 這東西在它自己的生態系裡叫什麼，就叫什麼——`ref` 就是 ref 不是「響應式變數」，
-  `reactivity` / `hook` / `middleware` / `transaction` 照原字用。第一次出現時用一句話定義它，然後
-  之後就放心地用，不要每次都重新解釋。
-- **像文件一樣舉例。** 一小段真的能跑的 code，前面一句「這樣寫」，後面一句「會發生什麼」。
-  例子要小到可以整段讀完，不要貼真實專案裡半頁的函式。
-- 直接講實作：真實的型別、函式、檔案位置，附 `path/file.ts:42`。
-- 邊界條件、失敗模式、並行行為、效能特性、和什麼耦合在一起——官方文件裡 "Caveats" / "Notes"
-  那種段落，通常才是這一輪最值得寫的部分。
-- 為什麼是這樣寫的——當初的取捨，以及換掉會壞掉什麼。
-- 這一輪允許（也應該）與前兩輪的簡化衝突；衝突的地方要明說是哪裡簡化掉了。
+- **Use the documentation's vocabulary.** Call it whatever its own ecosystem calls it — a `ref` is
+  a ref, not a "reactive variable"; `reactivity` / `hook` / `middleware` / `transaction` stay as
+  they are. Define each in one sentence on first use, then use it freely without re-explaining.
+- **Give examples the way docs do.** A small block of code that really runs, one sentence of
+  "write it like this" before it and one of "here is what happens" after. Keep it small enough to
+  read in one go — never paste half a page of a real project's function.
+- Go straight at the implementation: the real types, functions and file locations, with
+  `path/file.ts:42`.
+- Edge cases, failure modes, concurrency, performance characteristics, what it is coupled to —
+  the "Caveats" / "Notes" sections of good docs are usually the most valuable part of this round.
+- Why it is built this way: the trade-off that was made, and what breaks if you swap it out.
+- This round is allowed — expected, even — to contradict the first two. Where it does, say which
+  simplification is being retracted.
 
-不要因為「像官方文件」就變得冗長或八股。好文件的特徵是**短句、具體、不假設讀者已經知道答案**，
-不是條列一堆 API signature。
+Do not let "like documentation" turn into long-winded boilerplate. Good docs are **short sentences,
+concrete, and never assume the reader already knows the answer** — not a wall of API signatures.
 
-## 輸出格式
+## Output format
 
-三個標題，照順序：
+Three headings, in order:
 
 ```
 ## 一、小學生版
@@ -83,6 +94,7 @@ $ARGUMENTS
 ## 三、工程師版
 ```
 
-最後補一段 **一句話總結**：如果讀者只記得一句，那句話是什麼。
+Close with a **one-sentence summary**: if the reader remembers only one sentence, what is it?
 
-全部加起來控制在一個螢幕多一點，不要寫成教科書。使用者沒指定路徑就直接輸出在對話裡，不要寫檔。
+Keep the whole thing to a little over one screen — this is not a textbook. Write to a file only if
+the user names a path. Otherwise output in the conversation.
