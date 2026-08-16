@@ -23,9 +23,9 @@ The process the user named, if they typed one:
 
 $ARGUMENTS
 
-If that is empty, use whatever was just being discussed or worked on in this conversation. If
-even that is ambiguous, ask **one** question naming the 2–3 candidate processes you found, then
-draw.
+If that is empty, use whatever the user has selected in their editor; failing that, whatever was
+just being discussed or worked on in this conversation. If even that is ambiguous, ask **one**
+question naming the 2–3 candidate processes you found, then draw.
 
 ## Sequence diagram or activity diagram?
 
