@@ -20,7 +20,7 @@ Personal Claude Code skills and automation.
 | `/bro` | restates the last message in plain language, no jargon |
 | `/explain-in-sequence-diagram` | traces a flow in the real code and draws it as an ASCII sequence diagram, readable straight in the terminal |
 | `/explain-in-activity-diagram` | traces a process in the real code and draws it as an ASCII activity diagram, readable straight in the terminal |
-| `/explain-me` | explains one thing three times over — to a kid, a teenager, then a professional engineer |
+| `/explain-me` | explains one thing in the register of Vue's reference docs; if the reader is already lost, works out what is blocking them and answers that instead |
 
 ## The skill format
 
