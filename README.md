@@ -10,6 +10,7 @@ Personal Claude Code skills and automation.
 | `/navi3-setup` | asks for this machine's repo, branch, paths and account ids; writes `~/.claude/navi3-setup.json` |
 | `/new-task` | opens a worktree, implements the task you typed, opens a draft PR |
 | `/open-draft-pr` | commits, pushes, and opens a draft PR for work already finished on the current branch |
+| `/open-gh-issue` | opens a GitHub issue kept deliberately short — title within 15 字, visible body within 30 字, everything else folded into `<details>` |
 | `/navi3-issue-research` | researches each unresearched medium/low-priority issue and comments a plan |
 | `/navi3-issue-ship` | implements one researched issue in a worktree and opens a draft PR |
 | `/navi3-sync` | syncs GitHub issues into the navi project management tool |
@@ -35,7 +36,7 @@ The conventions this repo follows:
 | `name`, `description` | every skill. `description` is the only thing Claude sees until the skill is invoked, so it says what the skill does *and* when it applies |
 | `argument-hint` | the skills that take an argument — shown while you autocomplete `/name` |
 | `allowed-tools` | the read-only ones (`/tpm`, the three `explain-*`) — Read/Grep/Glob without a permission prompt |
-| `disable-model-invocation: true` | `/new-task`, `/navi-checkout` — they push branches and open PRs. A person starts those, not Claude deciding the moment looks right |
+| `disable-model-invocation: true` | `/new-task`, `/navi-checkout`, `/open-gh-issue` — they push branches, open PRs, file issues. A person starts those, not Claude deciding the moment looks right |
 | `disallowed-tools: AskUserQuestion` | `/navi3-sync`, `/navi3-issue-research`, `/navi3-issue-ship` — they run unattended, where a question waits forever for a person who isn't there |
 
 `/navi3-setup` and `/open-draft-pr` are deliberately left model-invocable: `/new-task` and
@@ -87,9 +88,9 @@ Three things to know:
 
 ## First run: `/navi3-setup`
 
-Nothing here hardcodes a machine. `/new-task`, `/open-draft-pr`, `/navi-checkout`,
-`/navi3-issue-research`, `/navi3-issue-ship`, and `/navi3-sync` read their repo, base branch,
-paths, and account ids from `~/.claude/navi3-setup.json`, and `/navi3-setup`
+Nothing here hardcodes a machine. `/new-task`, `/open-draft-pr`, `/open-gh-issue`,
+`/navi-checkout`, `/navi3-issue-research`, `/navi3-issue-ship`, and `/navi3-sync` read their
+repo, base branch, paths, and account ids from `~/.claude/navi3-setup.json`, and `/navi3-setup`
 is the skill that writes that file — it asks for each value, offering whatever it can detect as
 the default. Run it once in Claude Code after installing:
 
@@ -104,14 +105,14 @@ holds one person's paths and ids.
 `navi3-*` runners work unattended: they read the file and, if it isn't there, stop and say so
 rather than blocking on a prompt nobody is around to answer — `disallowed-tools:
 AskUserQuestion` in their frontmatter makes that structural rather than a promise. The
-interactive ones (`/new-task`, `/navi-checkout`, `/open-draft-pr`) just run
+interactive ones (`/new-task`, `/navi-checkout`, `/open-draft-pr`, `/open-gh-issue`) just run
 `/navi3-setup` for you when the file is missing.
 
 ### Reusing these elsewhere
 
 `/tpm`, `/bro`, `/facts`, and the three `explain-*` skills are generic. The `navi3-*`,
-`new-task`, and `open-draft-pr` skills now take their repo, branch, paths, and accounts from
-setup, but their **conventions still assume this specific codebase** —
+`new-task`, `open-draft-pr`, and `open-gh-issue` skills now take their repo, branch, paths, and
+accounts from setup, but their **conventions still assume this specific codebase** —
 Elixir/`mix` checks, `priv/repo/migrations` timestamps, re-seed migrations for node catalog
 and agent prompt changes, `mix navi.eval`. Point them at an unrelated project and the setup
 part will work while those steps won't apply.
