@@ -1,11 +1,12 @@
 ---
+name: navi3-setup
 description: Ask for this machine's repo paths and accounts once, and write ~/.claude/navi3-setup.json
 ---
 
-Establish the machine-specific settings the other commands in this repo need, by **asking the
+Establish the machine-specific settings the other skills in this repo need, by **asking the
 user**, and write them to `~/.claude/navi3-setup.json`.
 
-This is the one command that is allowed to ask questions. That is the whole point of it: it
+This is the one skill that is allowed to ask questions. That is the whole point of it: it
 runs interactively once, so `/navi3-issue-research`, `/navi3-issue-ship`, and `/navi3-sync`
 can keep running unattended off the file it leaves behind.
 
@@ -16,7 +17,7 @@ value as the default, then rewrite the whole file at the end.
 
 | key | what it is |
 | --- | --- |
-| `repo` | `owner/name` of the GitHub repo these commands operate on |
+| `repo` | `owner/name` of the GitHub repo these skills operate on |
 | `base_branch` | branch that PRs target and worktrees branch from — **not** necessarily the repo's default branch |
 | `checkout` | absolute path to the main local clone |
 | `worktrees_dir` | absolute path to the directory worktrees get created under |
@@ -94,6 +95,6 @@ answer is missing.
 
    The file is per-machine and stays out of git — it holds one person's paths and ids.
 
-10. **Report** the stored values as a short table, and name which commands are now ready
+10. **Report** the stored values as a short table, and name which skills are now ready
     (`/new-task`, `/navi3-issue-research`, `/navi3-issue-ship`, and `/navi3-sync` only when
     both navi ids are set).

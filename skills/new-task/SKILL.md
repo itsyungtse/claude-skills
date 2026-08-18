@@ -1,6 +1,8 @@
 ---
+name: new-task
 description: Create a worktree in the configured repo, implement the task you typed, and open a draft PR
 argument-hint: <要做的事>
+disable-model-invocation: true
 ---
 
 在設定好的 repo 開一個新的 worktree，實作使用者交代的任務，驗證，然後開 draft PR。
@@ -9,7 +11,7 @@ argument-hint: <要做的事>
 
 $ARGUMENTS
 
-任務沒寫或寫得太模糊到沒辦法決定要動哪些檔案時，先問清楚再動工——這是互動式指令，使用者就在旁邊。但只問真正會改變作法的問題，其餘自己判斷。
+任務沒寫或寫得太模糊到沒辦法決定要動哪些檔案時，先問清楚再動工——這是互動式 skill，使用者就在旁邊。但只問真正會改變作法的問題，其餘自己判斷。
 
 ## 設定
 
@@ -19,7 +21,7 @@ $ARGUMENTS
 cat ~/.claude/navi3-setup.json
 ```
 
-檔案不存在或壞掉：用 Skill 工具跑 **`navi3-setup`** 把它建起來，回來再繼續。這是互動式指令，使用者就在旁邊，不要因為沒設定就停掉。
+檔案不存在或壞掉：用 Skill 工具跑 **`navi3-setup`** 把它建起來，回來再繼續。這是互動式 skill，使用者就在旁邊，不要因為沒設定就停掉。
 
 底下寫成 `<cfg.某個 key>` 的地方，一律代換成那個檔案裡的值，不要自己推導、也不要沿用你在別的地方看過的路徑：`<cfg.repo>`、`<cfg.base_branch>`、`<cfg.checkout>`、`<cfg.worktrees_dir>`、`<cfg.github_login>`、`<cfg.pr_assignee>`。
 
@@ -45,7 +47,7 @@ cat ~/.claude/navi3-setup.json
 3. **跑任何東西之前先把 worktree 設好：**
    - `ln -s <cfg.checkout>/deps <worktree>/deps`——`deps/` 是 gitignored，新 worktree 裡沒有。`_build` 留在本地，讓這個 branch 編到自己的 build dir。
    - 只有改動碰到 `frontend/` 才需要：`cd <worktree>/frontend && npm ci`——`node_modules` 是 gitignored，沒跑這個每個指令都會死在 `Cannot find module 'react'`。
-   - 從這裡開始，你讀或改的每一個路徑都是 **worktree 相對的**。誤改主 checkout 的絕對路徑是這個指令最常見的失敗。
+   - 從這裡開始，你讀或改的每一個路徑都是 **worktree 相對的**。誤改主 checkout 的絕對路徑是這個 skill 最常見的失敗。
 
 4. **實作任務。** 自己寫，不要派 subagent。守這個 repo 的規矩：
    - **後端程式碼要有測試。** 動到 `lib/` 的改動要附一個 ExUnit 測試，蓋住它改變的行為——新函式、變掉的回傳形狀、之後可能被默默改壞的 schema 或 contract。該 module 已有測試檔就放進去。優先寫純 `async: true` 的單元測試，勝過依賴 DB 或 conn 的；真的非得要 live conn/DB 而 repo 又沒有現成 harness，就在回報裡講清楚，不要塞一個永遠不會跑的測試。純前端改動不強制，但 repo 已經在測同類程式碼的話還是要跟上。
@@ -67,7 +69,7 @@ cat ~/.claude/navi3-setup.json
 
    **絕不回報一個你拿不出輸出的檢查。** 檢查沒過但修法超出任務範圍，照樣開 draft PR，在 Notes 直說哪裡沒過。
 
-6. **Commit、push、開 draft PR**——用 Skill 工具跑 **`open-draft-pr`**，在 worktree 裡跑。commit 格式、push 後的確認、PR title/body 寫法、assignee 而不是 reviewer、開完怎麼驗，規則全都在那個指令裡，這裡不重複。任務有對應的 issue 編號就一起傳給它（`/open-draft-pr #<NUMBER>`）。
+6. **Commit、push、開 draft PR**——用 Skill 工具跑 **`open-draft-pr`**，在 worktree 裡跑。commit 格式、push 後的確認、PR title/body 寫法、assignee 而不是 reviewer、開完怎麼驗，規則全都在那個 skill 裡，這裡不重複。任務有對應的 issue 編號就一起傳給它（`/open-draft-pr #<NUMBER>`）。
 
 7. **回報**（簡短）：branch、worktree 路徑、PR URL、`/code-review` 提了什麼又修了什麼、跑了哪些驗證指令和實際結果、有沒有留下沒做的部分。
 

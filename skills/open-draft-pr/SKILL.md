@@ -1,4 +1,5 @@
 ---
+name: open-draft-pr
 description: 把當前 branch 已經做完的改動 commit、push，然後照這個 repo 的規矩開一個 draft PR
 argument-hint: [對應的 issue 編號或補充說明]
 ---
@@ -9,7 +10,7 @@ argument-hint: [對應的 issue 編號或補充說明]
 
 $ARGUMENTS
 
-**這個指令不實作也不重構。** 只把既有改動變成一個 PR。發現改動本身有問題就講出來，不要順手改掉。
+**這個 skill 不實作也不重構。** 只把既有改動變成一個 PR。發現改動本身有問題就講出來，不要順手改掉。
 
 ## 設定
 

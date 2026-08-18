@@ -1,5 +1,7 @@
 ---
+name: navi3-issue-ship
 description: Implement the next researched medium/low-priority issue in a worktree and open a draft PR
+disallowed-tools: AskUserQuestion
 ---
 
 Take **one** open issue labelled `priority: medium` or `priority: low` in the configured repo that already carries a research + execution plan comment, implement that plan in a fresh worktree branched off the configured base branch, code-review it, and open a **draft** PR. This runs unattended (cron / `/loop`) as well as on-demand — do not ask questions, do **exactly one issue per invocation**, and finish with a terse summary.
@@ -12,7 +14,7 @@ This machine's paths and accounts live in `~/.claude/navi3-setup.json`. Read it 
 cat ~/.claude/navi3-setup.json
 ```
 
-Missing or unparseable → **stop** and report `setup missing — run /navi3-setup once`. Do not ask the user for the values and do not guess them: this command runs unattended, so there may be nobody there to answer.
+Missing or unparseable → **stop** and report `setup missing — run /navi3-setup once`. Do not ask the user for the values and do not guess them: this skill runs unattended, so there may be nobody there to answer.
 
 Anything written `<cfg.key>` below is a value from that file: `<cfg.repo>`, `<cfg.base_branch>`, `<cfg.checkout>`, `<cfg.worktrees_dir>`, `<cfg.github_login>`, `<cfg.pr_assignee>`. Every other `<...>` — `<slug>`, `<branch>`, `<NUMBER>` — is a placeholder you fill in at runtime.
 
@@ -21,8 +23,8 @@ Anything written `<cfg.key>` below is a value from that file: `<cfg.repo>`, `<cf
 Fixed facts — use these directly, do not re-derive:
 - Labels are exactly `priority: medium` and `priority: low` (with the space).
 - Plan marker: `<!-- navi3-issue-research -->` — a comment containing it holds the 現況 / 問題根因 / 執行計畫 / 風險與待確認 block written by `/navi3-issue-research`. **No such comment means the issue is not ready — skip it.**
-- Done marker: `<!-- navi3-issue-ship -->` — the first line of the comment this command posts after opening a PR. An issue that already has a comment containing it is **done**; never pick it again.
-- Blocked marker: `<!-- navi3-issue-ship-blocked -->` — the first line of the comment this command posts when the plan needs a human decision. An issue that already has one is **waiting on a human**; never pick it again until a person clears it.
+- Done marker: `<!-- navi3-issue-ship -->` — the first line of the comment this skill posts after opening a PR. An issue that already has a comment containing it is **done**; never pick it again.
+- Blocked marker: `<!-- navi3-issue-ship-blocked -->` — the first line of the comment this skill posts when the plan needs a human decision. An issue that already has one is **waiting on a human**; never pick it again until a person clears it.
 
 ## Steps
 
@@ -77,14 +79,14 @@ Fixed facts — use these directly, do not re-derive:
 6. **Set the worktree up before running anything in it:**
    - `ln -s <cfg.checkout>/deps <worktree>/deps` — `deps/` is gitignored and absent in a fresh worktree. Leave `_build` local so the branch compiles into its own build dir.
    - Only if the change touches `frontend/`: `cd <worktree>/frontend && npm ci` — `node_modules` is gitignored, and without this every command dies with `Cannot find module 'react'`.
-   - Every path you read or edit from here on is **worktree-relative**. Editing the main checkout's absolute paths by mistake is the single most common failure of this command.
+   - Every path you read or edit from here on is **worktree-relative**. Editing the main checkout's absolute paths by mistake is the single most common failure of this skill.
 
 7. **Dispatch the builder subagent to write the code.** You do not implement the plan yourself — you set up the worktree, brief the builder, then hand its work to a separate checker in step 8. `Agent` with `subagent_type: "general-purpose"`, `run_in_background: false`, no `model` override (it inherits the session model; implementation is harder than the research pass and should not be downgraded).
 
    **Exactly two subagents per invocation: one builder here, one checker in step 8.** Never fan out, never use a Workflow, never spawn a third to finish what one of them left. If the builder comes back short, you finish the remainder yourself.
 
    The prompt must carry, inline and verbatim so the subagent never has to guess or re-fetch:
-   - The absolute worktree path, and that **every path it reads or edits is inside that worktree**. Editing the main checkout by mistake is this command's most common failure.
+   - The absolute worktree path, and that **every path it reads or edits is inside that worktree**. Editing the main checkout by mistake is this skill's most common failure.
    - The issue number, title, body, and the full 執行計畫 comment.
    - Its boundaries: implement the plan and leave the worktree in a state the step-8 checks can pass. It must **not** commit, push, create branches or worktrees, comment on GitHub, open a PR, or touch anything outside the worktree.
    - That it must **not** make a product or architecture decision. Anything the plan left open, or that turns out to need a human call, it reports back untouched instead of picking for you — the same rule step 4 applies to the plan as a whole.
@@ -175,4 +177,4 @@ Fixed facts — use these directly, do not re-derive:
 
 13. **Report terse:** issue number and priority, branch, worktree path, PR URL, anything the builder left undone, what the checker's `/code-review` raised and what got fixed, which verification commands ran and their actual result, and how many ready candidates remain. If you stopped at step 4 because the plan needs a decision, report that instead: issue number, the decisions waiting, and that nothing was built.
 
-Leave the worktree in place for inspection. Do not mark the PR ready for review, do not merge, and do not change the issue's labels, assignees, or state — this command only comments.
+Leave the worktree in place for inspection. Do not mark the PR ready for review, do not merge, and do not change the issue's labels, assignees, or state — this skill only comments.

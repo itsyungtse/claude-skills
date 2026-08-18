@@ -1,8 +1,10 @@
 ---
+name: navi3-issue-research
 description: Research every unresearched medium/low-priority issue in the configured repo, one at a time, and post a research + execution plan comment on each
+disallowed-tools: AskUserQuestion
 ---
 
-Work through the open GitHub issues labelled `priority: medium` or `priority: low` in the configured repo. For each one, a single Opus subagent researches it against the codebase and this command posts the research + execution plan as an issue comment. This runs unattended (cron / `/loop`) as well as on-demand — do not ask questions, and finish with a terse summary.
+Work through the open GitHub issues labelled `priority: medium` or `priority: low` in the configured repo. For each one, a single Opus subagent researches it against the codebase and this skill posts the research + execution plan as an issue comment. This runs unattended (cron / `/loop`) as well as on-demand — do not ask questions, and finish with a terse summary.
 
 **One at a time, then keep going.** Never research two issues concurrently: finish an issue's research and land its comment before starting the next. But do not stop after one — as soon as an issue is done, move to the next candidate, and keep going until no candidates are left. When the list is empty, stop and idle until the next trigger fires; do not invent work, do not widen the label filter, do not start implementing anything.
 
@@ -14,13 +16,13 @@ This machine's repo and account settings live in `~/.claude/navi3-setup.json`. R
 cat ~/.claude/navi3-setup.json
 ```
 
-Missing or unparseable → **stop** and report `setup missing — run /navi3-setup once`. Do not ask the user for the values and do not guess them: this command runs unattended, so there may be nobody there to answer.
+Missing or unparseable → **stop** and report `setup missing — run /navi3-setup once`. Do not ask the user for the values and do not guess them: this skill runs unattended, so there may be nobody there to answer.
 
 Anything written `<cfg.key>` below is a value from that file — here, only `<cfg.repo>`. Every other `<...>` is a placeholder you fill in at runtime.
 
 Fixed facts — use these directly, do not re-derive:
 - Labels are exactly `priority: medium` and `priority: low` (with the space).
-- Idempotency marker: `<!-- navi3-issue-research -->` — the first line of every comment this command posts. An issue that already has a comment containing this marker is **done**; never research it again.
+- Idempotency marker: `<!-- navi3-issue-research -->` — the first line of every comment this skill posts. An issue that already has a comment containing this marker is **done**; never research it again.
 
 Steps 1–5 are one issue's cycle. Repeat the whole cycle until step 2 finds nothing.
 
@@ -48,7 +50,7 @@ Steps 1–5 are one issue's cycle. Repeat the whole cycle until step 2 finds not
    - Total 研究 + 計畫 under roughly 400 字 — specific and short beats exhaustive.
    - **Escalation goes last.** If anything genuinely blocks the work and needs the repo owner to decide — a schema or API change with no obvious right answer, two incompatible readings of the requirement, a data migration on live rows, scope that turns out much bigger than the issue implies, or the issue resting on a premise the code contradicts — it goes in a final `## 需要你決定` section at the very bottom, phrased as a direct question with the options and the subagent's own recommendation. Only real blockers: things that would make someone build the wrong thing or need rework. Ordinary caveats, nice-to-haves, and follow-up ideas stay in 風險與待確認. If there is no blocker, **omit the section entirely** — do not write it out with 無 in it.
 
-   Required output shape from the subagent (Markdown, no marker line, no timestamp — this command adds those):
+   Required output shape from the subagent (Markdown, no marker line, no timestamp — this skill adds those):
 
    ```markdown
    ## 現況
@@ -97,4 +99,4 @@ Steps 1–5 are one issue's cycle. Repeat the whole cycle until step 2 finds not
 
    Then, **if any comment this run carried a `## 需要你決定` section**, list those issue numbers at the very end of the report under a short 「等你決定」 line with the one-sentence gist of each question — the whole point is that a blocker does not sit unread inside a GitHub comment while the loop keeps grinding. Do not stop the loop for it; the loop keeps going, the question just gets surfaced.
 
-Do not change the issue's labels, assignees, or state — this command only adds a comment.
+Do not change the issue's labels, assignees, or state — this skill only adds a comment.

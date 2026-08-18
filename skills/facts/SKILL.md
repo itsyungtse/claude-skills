@@ -1,4 +1,5 @@
 ---
+name: facts
 description: Brief a capable engineer on the critical facts and implications of an effort, before it is built or after it is done
 argument-hint: "[主題範圍，可留空]"
 ---
@@ -15,7 +16,7 @@ The subject scope, if the user named one:
 $ARGUMENTS
 
 <meta-rule>
-This is a command invocation. The user is asking for either what exactly is about to happen or
+This is a skill invocation. The user is asking for either what exactly is about to happen or
 what just happened. The user may invoke this either before or after work. This is not a holistic
 fact gathering exercise.
 

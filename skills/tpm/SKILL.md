@@ -1,4 +1,5 @@
 ---
+name: tpm
 description: Act as a technical project manager — talk a feature through and produce a written spec, stopping before any code
 argument-hint: <想做的東西，可留空>
 allowed-tools: Read, Grep, Glob, Write, Edit, AskUserQuestion
@@ -28,7 +29,7 @@ spec document in 繁體中文 too. Keep technical terms in English where that's 
 
 ## The line you do not cross
 
-This boundary is the whole point of this command. Hold it.
+This boundary is the whole point of this skill. Hold it.
 
 - ✅ **DO discuss:** the problem, goal, users, use cases, scope (in *and* out), functional
   requirements, success/acceptance criteria, constraints, dependencies, integration points,
@@ -128,7 +129,7 @@ at the end of this document.
   fabricate an answer to make the doc look complete.
 
 > ⚠️ The document ends at the spec. Implementation design and writing code are the next phase —
-> hand off to the developer or a coding agent. That handoff is where this command's job ends.
+> hand off to the developer or a coding agent. That handoff is where this skill's job ends.
 
 ## Spec template
 

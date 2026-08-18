@@ -1,4 +1,5 @@
 ---
+name: bro
 description: Restate the last message in plain human language, no jargon
 argument-hint: "[要聚焦的部分，可留空]"
 ---

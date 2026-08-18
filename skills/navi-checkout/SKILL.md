@@ -1,6 +1,8 @@
 ---
+name: navi-checkout
 description: Survey every worktree, turn the local-only work into a checklist you tick, and push only what you ticked
 argument-hint: "[worktree or branch filter] [--dry-run]"
+disable-model-invocation: true
 ---
 
 Sweep every git worktree of the configured repo, find work that exists only locally — uncommitted edits, untracked files, commits sitting on a branch that never got pushed — and turn it into a **checklist the user ticks**. Only ticked items get committed and pushed. Nothing is pushed on your own judgement.
@@ -13,7 +15,7 @@ $ARGUMENTS
 - a string → only worktrees whose path or branch contains it
 - `--dry-run` → survey and report only; build no checklist, ask nothing, push nothing
 
-Nothing in this command hardcodes a repo, a branch, a path, or an account. Every one of those comes from the setup file below, or is read from git at runtime. If you find yourself about to type a literal repo name, branch name, or absolute path, you are reading the wrong step.
+Nothing in this skill hardcodes a repo, a branch, a path, or an account. Every one of those comes from the setup file below, or is read from git at runtime. If you find yourself about to type a literal repo name, branch name, or absolute path, you are reading the wrong step.
 
 ## Setup
 
@@ -25,13 +27,13 @@ cat ~/.claude/navi3-setup.json
 
 Anything written `<cfg.key>` below is a value from that file: `<cfg.repo>`, `<cfg.base_branch>`, `<cfg.checkout>`, `<cfg.worktrees_dir>`, `<cfg.github_login>`, `<cfg.pr_assignee>`.
 
-- File missing, unparseable, or `checkout` / `repo` / `base_branch` empty → run **`navi3-setup`** with the Skill tool to write it, then carry on. This command is interactive, so the user is around to answer; do not guess a value and do not fall back to a path you saw in another command or another session.
+- File missing, unparseable, or `checkout` / `repo` / `base_branch` empty → run **`navi3-setup`** with the Skill tool to write it, then carry on. This skill is interactive, so the user is around to answer; do not guess a value and do not fall back to a path you saw in another skill or another session.
 - `<cfg.checkout>` does not exist on disk → say so and stop. Re-running `/navi3-setup` is the fix, not searching the disk for something that looks like the repo.
-- You are currently inside a **different** git repo than `<cfg.checkout>` (compare `git rev-parse --show-toplevel` against it) → ask with `AskUserQuestion` which one to sweep: the configured checkout, or the repo you are standing in. Default to the configured one. Sweeping a repo the user did not mean is how this command pushes to a place nobody expected.
+- You are currently inside a **different** git repo than `<cfg.checkout>` (compare `git rev-parse --show-toplevel` against it) → ask with `AskUserQuestion` which one to sweep: the configured checkout, or the repo you are standing in. Default to the configured one. Sweeping a repo the user did not mean is how this skill pushes to a place nobody expected.
 
 ## Protected branches — computed, never assumed
 
-A branch is **protected** for this command if it is either:
+A branch is **protected** for this skill if it is either:
 
 - `<cfg.base_branch>`, or
 - the remote's default branch, read at runtime:
@@ -100,7 +102,7 @@ Four independent things, per worktree. A worktree can have all four at once, and
    - Name the branch explicitly in the question text, say it is the repo's base or default branch, and say that pushing puts these changes in everyone's next pull.
    - Options, in this order: **do not push (recommended, and the default)** / move the work onto a new `<type>/<slug>` branch and push that instead / push directly to `<branch>`.
    - No answer, or anything other than the explicit "push directly" choice → do not push. A tick in step 5 is **not** consent for a protected branch; both answers must line up.
-   - "Move to a new branch" means `git switch -c <type>/<slug>` in that worktree carrying the uncommitted changes over, then commit and push the new branch. It never rewrites or resets what was on the protected branch. If the local work is already **committed** on the protected branch, do not move it — that needs a reset, which this command does not do. Report it and leave it.
+   - "Move to a new branch" means `git switch -c <type>/<slug>` in that worktree carrying the uncommitted changes over, then commit and push the new branch. It never rewrites or resets what was on the protected branch. If the local work is already **committed** on the protected branch, do not move it — that needs a reset, which this skill does not do. Report it and leave it.
    - Detached HEAD has no branch to push at all: report it, offer the same new-branch route, never push.
 
 7. **Stage exactly what the ticked item covers**, nothing more:
@@ -108,7 +110,7 @@ Four independent things, per worktree. A worktree can have all four at once, and
    - **Include** the source, tests, migrations, docs, and config named in that item.
    - **Never `git add -A` or `git add .`** — stage explicit paths.
    - **Exclude, and list as skipped in the report**: OS and editor droppings (`.DS_Store`, `*.swp`, `*~`), logs, compiled artifacts, dumps, tarballs, binaries, scratch or notes files, anything over ~1 MB, and anything under a build or dependency directory (`_build/`, `deps/`, `node_modules/`, `target/`, `vendor/`) that somehow shows as untracked.
-   - **Stop on anything that looks like a secret** — `.env*`, `*.pem`, `*.key`, `id_rsa*`, `credentials*`, or a token/API-key-shaped string in the diff. Leave it unstaged and say so loudly in the report. If the secret is inside a **tracked, modified** file, commit nothing in that worktree at all and report it: a secret pushed to a remote has to be treated as leaked, and that is not a mistake this command gets to make on the user's behalf, ticked or not.
+   - **Stop on anything that looks like a secret** — `.env*`, `*.pem`, `*.key`, `id_rsa*`, `credentials*`, or a token/API-key-shaped string in the diff. Leave it unstaged and say so loudly in the report. If the secret is inside a **tracked, modified** file, commit nothing in that worktree at all and report it: a secret pushed to a remote has to be treated as leaked, and that is not a mistake this skill gets to make on the user's behalf, ticked or not.
 
 8. **Commit** — English, Conventional Commits, no emoji, subject derived from the diff you read in step 3 rather than from the branch name:
 
@@ -156,6 +158,6 @@ Every one of these exists because the alternative loses work or rewrites somebod
 
 - **Nothing is pushed without a tick**, and nothing reaches a protected branch without the step-6 confirmation on top of it.
 - **Never force-push, rebase, reset, or amend.** If `git log HEAD..@{upstream}` is non-empty the branch has **diverged** — the remote has commits this worktree does not. Report it as needing a manual rebase or merge, do not offer it in the checklist, and move on. A plain `git push` failing with non-fast-forward is the same situation; do not "fix" it.
-- **Never delete, stash, drop, revert, or check out over anything.** This command only adds, commits, and pushes.
+- **Never delete, stash, drop, revert, or check out over anything.** This skill only adds, commits, and pushes.
 - A failure on one worktree does not end the sweep — record it and continue.
 - Leave every worktree in place and every PR as it was: no pruning worktrees, no deleting branches, no opening PRs, no merging.

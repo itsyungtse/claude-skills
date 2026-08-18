@@ -1,5 +1,7 @@
 ---
+name: navi3-sync
 description: Sync the configured repo's GitHub issues into the navi project management tool
+disallowed-tools: AskUserQuestion
 ---
 
 Sync GitHub issues from the configured repo into the configured project in the navi MCP project management tool. This runs unattended (cron/launchd) as well as on-demand — do not ask questions, just do the sync and report a terse summary at the end.
@@ -12,7 +14,7 @@ This machine's repo and project ids live in `~/.claude/navi3-setup.json`. Read i
 cat ~/.claude/navi3-setup.json
 ```
 
-Missing or unparseable → **stop** and report `setup missing — run /navi3-setup once`. Do not ask the user for the values and do not guess them: this command runs unattended, so there may be nobody there to answer. Same if `navi_project_id` or `navi_assignee_user_id` is `null` — those two are set only when the navi MCP server was connected during setup, and this command cannot work without them. Report `navi ids missing — re-run /navi3-setup with the navi MCP server connected` and stop.
+Missing or unparseable → **stop** and report `setup missing — run /navi3-setup once`. Do not ask the user for the values and do not guess them: this skill runs unattended, so there may be nobody there to answer. Same if `navi_project_id` or `navi_assignee_user_id` is `null` — those two are set only when the navi MCP server was connected during setup, and this skill cannot work without them. Report `navi ids missing — re-run /navi3-setup with the navi MCP server connected` and stop.
 
 Values written `<cfg.key>` below come from that file: `<cfg.repo>`, `<cfg.navi_project_id>`, `<cfg.navi_assignee_user_id>`. Use them exactly as stored — never re-derive an id by listing projects and matching on a name, because project names come in near-identical pairs (`NAVI` next to `NAVI2`) and writing to the wrong tracker is not something a later run can undo.
 

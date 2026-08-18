@@ -1,4 +1,5 @@
 ---
+name: explain-in-activity-diagram
 description: Explain a process as an ASCII activity diagram — steps, decisions, branches, loops — rendered straight in the terminal
 argument-hint: <要畫的流程或函式，可留空>
 allowed-tools: Read, Grep, Glob, Write
@@ -29,7 +30,7 @@ question naming the 2–3 candidate processes you found, then draw.
 
 ## Sequence diagram or activity diagram?
 
-This command is for **control flow inside one process** — the branches and loops. If the
+This skill is for **control flow inside one process** — the branches and loops. If the
 interesting part is *who calls whom across components over time*, that's
 `/explain-in-sequence-diagram` instead; say so and switch rather than forcing the wrong shape.
 

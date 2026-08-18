@@ -1,5 +1,5 @@
 #!/bin/bash
-# Symlinks this repo's skills/commands/scripts into ~/.claude/*.
+# Symlinks this repo's skills/scripts into ~/.claude/*, and prunes command links this repo left behind.
 # Run from anywhere after cloning, from wherever you keep the clone:
 #   ~/repos/claude-skills/install.sh            link, keep anything already there
 #   ~/repos/claude-skills/install.sh --force    replace real files, keeping a .bak
@@ -72,6 +72,18 @@ for file in "$REPO_DIR"/commands/*.md; do
   link "$file" "$CLAUDE_DIR/commands/$name"
 done
 
+# Everything here used to live in commands/ and is now a skill, so a machine that installed
+# an earlier version has ~/.claude/commands links pointing at files that no longer exist.
+# Only dangling links into this repo are removed — real files and live links are left alone.
+echo "Pruning stale command links..."
+for dst in "$CLAUDE_DIR"/commands/*; do
+  [ -L "$dst" ] || continue
+  [ -e "$dst" ] && continue
+  case "$(readlink "$dst")" in
+    "$REPO_DIR"/*) rm "$dst"; echo "  removed $dst — moved to skills/" ;;
+  esac
+done
+
 echo "Linking scripts..."
 for file in "$REPO_DIR"/scripts/*; do
   [ -f "$file" ] || continue
@@ -88,7 +100,7 @@ if [ "$shadowed" -gt 0 ]; then
 fi
 echo "Done. Not handled by this script (do these separately):"
 echo "  - run /navi3-setup once in Claude Code — it asks for this machine's repo, base branch,"
-echo "    paths and account ids and writes ~/.claude/navi3-setup.json, which the other commands read"
+echo "    paths and account ids and writes ~/.claude/navi3-setup.json, which the other skills read"
 echo "  - navi MCP server must be connected for navi3-sync's mcp__navi__* tools to work, and"
 echo "    connected during /navi3-setup or the two navi ids are left null"
 echo "  - navi3-sync's hourly automation is not wired to real cron/launchd yet — scripts/navi3-sync.sh is ready but needs a launchd job, or recreate the session-scoped loop with /loop"

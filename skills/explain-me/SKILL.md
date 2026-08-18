@@ -1,4 +1,5 @@
 ---
+name: explain-me
 description: Explain the selected content three times over — to a kid, a teenager, then a professional engineer
 argument-hint: <要解釋的東西，可留空>
 allowed-tools: Read, Grep, Glob, Write
@@ -26,9 +27,9 @@ it. Round three should be able to point at `file.ts:42`.
 
 Where you are unsure, say "I did not verify this". Never invent behaviour to keep an analogy tidy.
 
-## Is this the right command?
+## Is this the right skill?
 
-This command answers "what is this, and why does it exist" for a reader starting from zero. If the
+This skill answers "what is this, and why does it exist" for a reader starting from zero. If the
 question is really about **shape** — who calls whom, what happens first — a diagram beats three
 rounds of prose: use `/explain-in-sequence-diagram` for a flow across services or processes, and
 `/explain-in-activity-diagram` for branches and loops inside one process. They combine, too: if
