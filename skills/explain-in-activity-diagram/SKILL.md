@@ -1,6 +1,6 @@
 ---
 name: explain-in-activity-diagram
-description: Explain a process as an ASCII activity diagram — steps, decisions, branches, loops — rendered straight in the terminal
+description: Explain a process as a Mermaid activity diagram — steps, decisions, branches, loops — written to a markdown file in the project root
 argument-hint: <要畫的流程或函式，可留空>
 allowed-tools: Read, Grep, Glob, Write
 ---
@@ -8,17 +8,10 @@ allowed-tools: Read, Grep, Glob, Write
 # Explain in an activity diagram
 
 Explain a process as an **activity diagram** — the steps, the decisions, and every path through
-them.
+them — drawn as a **Mermaid flowchart**.
 
-The reader looks at this **in a terminal**. Output plain 7-bit ASCII inside a fenced code block,
-and nothing else. **Never** emit Mermaid, PlantUML, or any other markup that needs a renderer —
-使用者的終端機不會把它畫出來，看到的只會是原始碼. Do not use box-drawing (`│ ├ ─ ▼`) or
-other non-ASCII glyphs either: their width is Ambiguous in East Asian locales and the diagram
-will shear.
-
-The layout is a **vertical tree**, not a 2-D flowchart: the main path runs straight down the
-left, branches peel off to the right and end there. Boxes and diamonds drawn as art cost more
-alignment than they buy — bracket style carries the shape instead.
+The output is a **markdown file written to the project root**, not a reply in the terminal. The
+reader opens it in an editor or on GitHub, where the ```mermaid fence renders as a real diagram.
 
 The process the user named, if they typed one:
 
@@ -39,9 +32,12 @@ interesting part is *who calls whom across components over time*, that's
 節點文字與敘述用**繁體中文**，技術名詞留英文（validate, retry, timeout, rollback）。
 State names, statuses and flags keep the exact spelling from the code (`pending`, `is_locked`).
 
-中文在這張圖裡是安全的——每個 label 都在行尾，後面沒有東西需要對齊。（sequence diagram 不
-一樣，那邊 label 夾在直行中間，全形字會把後面整排推歪，所以圖裡只能放 ASCII。）唯一要守的是
-**label 永遠放行尾**：不要在 label 後面補框線、補對齊用的空白，或再接一欄註解。
+### Mermaid 語法上會咬人的地方
+
+- 節點文字只要含 `()` `[]` `{}` `:` `,` `"` 就整段用雙引號包起來：`A["讀取 order (含 items)"]`。
+- 邊上的 label 用 `-->|是|`，同樣有符號就 `-->|"status == pending"|`。
+- 分號會被當語句結尾，不要用；要斷行用 `<br/>`。
+- 節點 id 用純英數（`n1`、`checkSig`），中文只放在顯示文字裡。
 
 ## Read the code first
 
@@ -60,87 +56,81 @@ correspond to a real condition in the source, worded so the reader can find it �
   are the most commonly missed thing here; hunt for them.
 - **Every decision that changes the outcome**, with both edges labelled (`是` / `否`, or the
   concrete value).
-- **Loops** — retries, per-item iteration, polling. A loop is a `^ 回到 [n]` back edge, and the
-  bound goes on that same line (max attempts, timeout). An unbounded loop is a finding, not a
-  detail — say so in 值得注意的地方.
-- **Parallel work** — a `par` / `join` block when steps genuinely run concurrently.
-- **Side effects** — mark every node that writes to a DB, sends a message, or charges money
-  with `[!]`. A step that isn't safe to re-run is worth calling out on the diagram.
-- **Swimlanes** — prefix the node with `(Actor)` when the process crosses more than one
-  system. Do not draw lane boxes.
+- **Loops** — retries, per-item iteration, polling. A loop is an edge pointing back at an
+  earlier node, and the bound goes on that edge's label (max attempts, timeout). An unbounded
+  loop is a finding, not a detail — say so in 值得注意的地方.
+- **Parallel work** — a fork node splitting to a join node when steps genuinely run
+  concurrently.
+- **Side effects** — put every node that writes to a DB, sends a message, or charges money in
+  the `sideEffect` class. A step that isn't safe to re-run is worth calling out on the diagram.
+- **Swimlanes** — a `subgraph` per system when the process crosses more than one.
 
 Aim for **one screen**. If it's bigger, draw the top level and offer to expand one step as its
-own diagram.
+own diagram in the same file.
 
 ## Layout rules
 
-1. **The main path hugs the left**, at a fixed 2-space indent, and only ever moves downward.
-2. **A branch peels right and must terminate on its own** — at a `(( ... ))` end or a
-   `^ 回到 [n]` back edge. A branch that rejoins the main path is a sign the main path was
-   chosen wrong; re-pick it so the common case runs down the left.
-3. **Nest at most one more level** to the right. Deeper than that means this process wants to be
-   two diagrams — draw the top level and offer to expand.
-4. **Number every node once, ascending**, and reuse those numbers in the 步驟說明.
-5. Keep lines under 80 columns — remember 中文一個字算兩欄.
+1. `flowchart TD` — the main path runs top to bottom, branches peel off to the side.
+2. **Number every node in its display text** (`[1]`、`[2]`) and reuse those numbers in the
+   步驟說明. Mermaid 不會自動編號，所以編號要自己寫進文字裡。
+3. **A branch must terminate on its own** — at an end node or a back edge. A branch that
+   rejoins the main path is a sign the main path was chosen wrong; re-pick it so the common
+   case runs straight down.
+4. Node text 一行寫不完就 `<br/>` 斷行，不要讓一個節點吃掉整張圖的寬度。
 
 ## Output
 
-1. The diagram, in a fenced code block with **no language tag**.
-2. **步驟說明** — one line per numbered node, each ending with the `file.ts:42` reference you
-   traced it from.
-3. **值得注意的地方** — 2–5 bullets: the unhandled branch, the unbounded retry, the step that
-   isn't idempotent, the dead path that can never be reached. This is the part the reader keeps.
+Write **one markdown file to the project root**, named `activity-<process>.md` with the process
+in kebab-case (`activity-handle-payment-webhook.md`). If that file already exists, read it first
+and update it rather than starting a new one. Then tell the user the path and give them the
+值得注意的地方 bullets in the reply — those are the part they act on.
 
-Write to a file only if the user names a path. Otherwise output in the conversation.
+The file's structure:
+
+1. An `#` title naming the process.
+2. The diagram, in a ```mermaid fenced code block.
+3. **步驟說明** — one line per numbered node, each ending with the `file.ts:42` reference you
+   traced it from.
+4. **值得注意的地方** — 2–5 bullets: the unhandled branch, the unbounded retry, the step that
+   isn't idempotent, the dead path that can never be reached. This is the part the reader keeps.
 
 ## Notation that works
 
-```
-  ( start ) 收到 webhook
-      |
-      v
-  <1> signature 有效?
-      |-- 否 --> [!] 記 log 並丟棄 --> (( 回 401 ))
-      |
-      +-- 是
-      v
-  [2] 讀取 order
-      |
-      v
-  <3> 找到 order?
-      |-- 否 --> (( 回 404 ))
-      |
-      +-- 是
-      v
-  <4> status 是什麼?
-      |-- "paid" --> (( 回 200，重複請求直接略過 ))
-      |
-      +-- "pending"
-      v
-  [5] [!] 呼叫 payment provider
-      |
-      v
-  <6> 付款成功?
-      |-- 否 --> <7> attempts < 3?
-      |              |-- 是 --> ^ 回到 [5]，上限 3 次
-      |              +-- 否 --> [8] [!] 標記 failed --> (( 回 500 ))
-      |
-      +-- 是
-      v
-      ||== par =====================================
-      ||  [9]  [!] [DB] orders.status = "paid"
-      ||  [10] [!] 送出 receipt email
-      ||== join：兩邊都完成才繼續 ====================
-      |
-      v
-  (( 回 200 ))
-```
+````markdown
+# 處理付款 webhook
 
-- `( ... )` 起點、`(( ... ))` 終點（每個真實出口各一個）、`[n] ...` 動作、`<n> ...?` 決策。
-- `[DB]` 標資料儲存的讀寫、`[!]` 標有 side effect 的節點（寫 DB、送訊息、扣款）。
-- `|` 接 `v` 表示往下；`|-- 值 -->` 表示分支，分支上一定要標條件的值。
-- 最後一條分支用 `+--`，其餘用 `|--`，這樣主線的直線不會被切斷。
-- `^ 回到 [n]` 是回邊；上界寫在同一行，寫不出上界就是無界迴圈，要在下面點出來。
-- `||== par ==` / `||== join ==` 包住真正並行的步驟。回邊不要跨進 par 區塊——要重試就把重試
-  放在 par 之外，否則 join 會等一個永遠不會再來的分支。
-- 跨系統時用 `(Actor)` 前綴當泳道：`[3] (Server) 寫入 DB`。
+```mermaid
+flowchart TD
+    classDef sideEffect stroke-width:3px
+    classDef bar fill:#333,stroke:#333,height:4px
+
+    s([收到 webhook]) --> d1{"[1] signature 有效?"}
+    d1 -->|否| n1["[2] 記 log 並丟棄"]:::sideEffect --> e401([回 401])
+    d1 -->|是| n2["[3] 讀取 order"] --> d3{"[4] 找到 order?"}
+
+    d3 -->|否| e404([回 404])
+    d3 -->|是| d4{"[5] status 是什麼?"}
+
+    d4 -->|"paid"| edup([回 200，重複請求直接略過])
+    d4 -->|"pending"| n5["[6] 呼叫 payment provider"]:::sideEffect
+
+    n5 --> d6{"[7] 付款成功?"}
+    d6 -->|否| d7{"[8] attempts 小於 3?"}
+    d7 -->|"是，上限 3 次"| n5
+    d7 -->|否| n8["[9] 標記 failed"]:::sideEffect --> e500([回 500])
+
+    d6 -->|是| fork([" "]):::bar
+    fork --> n9["[10] orders.status = 'paid'"]:::sideEffect --> join([" "]):::bar
+    fork --> n10["[11] 送出 receipt email"]:::sideEffect --> join
+    join --> e200([回 200])
+```
+````
+
+- `([ ... ])` 起點與終點（每個真實出口各一個）、`[ ... ]` 動作、`{ ... }` 決策。
+- `:::sideEffect` 標有 side effect 的節點（寫 DB、送訊息、扣款），用 `classDef` 加粗邊框。
+- `-->|條件|` 一定要標分支的值；回邊就是指回上游節點的一條邊，上界寫在 label 上。
+- 條件裡不要寫 `<` `>`，Mermaid 會當成 HTML 吃掉。改用「小於」「大於」，或把條件翻面
+  （`attempts 已達 3 次?`）。
+- 真正並行用一個扁節點展開、另一個扁節點收合；回邊不要跨進 fork/join 區塊——要重試就把重試
+  放在 fork 之前，否則 join 會等一個永遠不會再來的分支。
+- 跨系統時一個系統一個 `subgraph Server["Server"]` 當泳道。

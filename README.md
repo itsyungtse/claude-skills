@@ -18,8 +18,8 @@ Personal Claude Code skills and automation.
 | `/tpm` | talks a feature through and writes a spec, stopping before any code |
 | `/facts` | briefs you on the critical facts and implications of an effort, before or after it is built |
 | `/bro` | restates the last message in plain language, no jargon |
-| `/explain-in-sequence-diagram` | traces a flow in the real code and draws it as an ASCII sequence diagram, readable straight in the terminal |
-| `/explain-in-activity-diagram` | traces a process in the real code and draws it as an ASCII activity diagram, readable straight in the terminal |
+| `/explain-in-sequence-diagram` | traces a flow in the real code and writes it to the project root as a Mermaid sequence diagram |
+| `/explain-in-activity-diagram` | traces a process in the real code and writes it to the project root as a Mermaid activity diagram |
 | `/explain-me` | explains one thing in the register of Vue's reference docs; if the reader is already lost, works out what is blocking them and answers that instead |
 
 ## The skill format
