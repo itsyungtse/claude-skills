@@ -65,9 +65,11 @@ cat ~/.claude/navi3-setup.json
 
    ```bash
    gh pr create --repo <cfg.repo> --base <cfg.base_branch> --head <branch> --draft \
-     --title "<zh-TW title>" --body-file <scratchpad>/pr-body.md \
+     --title "<type>(<scope>): <zh-TW subject>" --body-file <scratchpad>/pr-body.md \
      --assignee <cfg.pr_assignee>
    ```
+
+   Title 開頭一定是 Conventional Commits 的 `<type>(<scope>):`，`<type>` 和 `<scope>` 跟 commit 用同一組（`<type>` 是 `fix`、`feat`、`refactor`、`chore`），冒號後面接台灣中文的一句話描述，例如 `fix(workflow): 修正迴圈的 branch 接線`。沒有 prefix 的 title 不要送出。
 
    用 assignee，不要用 reviewer。`<cfg.pr_assignee>` 和 `<cfg.github_login>` 是同一個帳號時（一個人自己用的常態），`--reviewer` 根本設不起來：`gh` 是以那個帳號認證的，所以 PR 作者就是它，而 GitHub 不讓你把 review 指派給 PR 自己的作者。這種失敗還很陰——`gh` 回 exit 0 然後靜靜地誰都沒設，看起來像成功。指派才是真的讓 PR 進到那個人的清單。
 
