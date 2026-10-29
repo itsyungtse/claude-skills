@@ -46,6 +46,19 @@ cat ~/.claude/navi3-setup.json
 
 3. **跑任何東西之前先把 worktree 設好：**
    - `ln -s <cfg.checkout>/deps <worktree>/deps`——`deps/` 是 gitignored，新 worktree 裡沒有。`_build` 留在本地，讓這個 branch 編到自己的 build dir。
+   - 只有任務會跑 `mix`（動到 `lib/`、`test/`、`config/`）才需要這條；純前端的任務整條跳過，也不要跑任何 `mix`。把主 checkout 的 Rust build 目錄 clone 過來：`native/*/target` 是 gitignored，新 worktree 裡沒有，第一個 `mix` 指令就會把每個 crate 用 release 模式重編一遍，一次起幾十個 `rustc`，把整台機器的 CPU 吃滿（2026-10-02、2026-10-20 各發生過一次）。macOS 的 `cp -c` 是 APFS clone，幾乎不花時間也不佔空間（實測 1.4G 的 `target` 不到 1 秒、只多用 3 MB）：
+
+     ```bash
+     for crate_dir in <cfg.checkout>/native/*/; do
+       crate=$(basename "$crate_dir")
+       [ -d "$crate_dir/target" ] && [ ! -e "<worktree>/native/$crate/target" ] \
+         && cp -cR "$crate_dir/target" "<worktree>/native/$crate/target"
+     done
+     uptime
+     sysctl -n hw.ncpu
+     ```
+
+     `uptime` 的 load average 如果已經高過核心數，代表別處正在編，等它退下來再跑 `mix`，不要疊上去。
    - 只有改動碰到 `frontend/` 才需要：`cd <worktree>/frontend && npm ci`——`node_modules` 是 gitignored，沒跑這個每個指令都會死在 `Cannot find module 'react'`。
    - 從這裡開始，你讀或改的每一個路徑都是 **worktree 相對的**。誤改主 checkout 的絕對路徑是這個 skill 最常見的失敗。
 
@@ -59,7 +72,7 @@ cat ~/.claude/navi3-setup.json
    - 任何需要產品面或架構面拍板的事，停下來問使用者，不要自己選。
 
 5. **驗證，並且要有真實輸出。** `mix precommit` 在這個 repo 過不了（既有 warning 和 format drift），所以它不是門檻。跑跟改動相關的：
-   - Elixir：`mix compile`，然後 `mix test <你動到的測試檔>`。
+   - Elixir：`mix compile`，然後 `mix test <你動到的測試檔>`（步驟 3 的 clone 要先做完）。**絕不跑整套 `mix test`**。只改了 `lib/` 沒動測試檔，就跑 `lib/` 對應路徑下的測試檔；找不到對應的測試就不跑，在 Notes 說明。
    - 前端：`cd frontend && npx tsc --noEmit`；改動可能影響 build 就再加 `npm run build`。
    - 動到 agent prompt 或 tool surface：`mix navi.eval --case <file>/<case>`。
    - **不要**跑 `mix ecto.migrate`——app 開機時會自己對 `gaia_dev` migrate，而且 worktree 裡的 migration 主 checkout 也看不到。
