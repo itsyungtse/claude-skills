@@ -78,6 +78,19 @@ Fixed facts — use these directly, do not re-derive:
 
 6. **Set the worktree up before running anything in it:**
    - `ln -s <cfg.checkout>/deps <worktree>/deps` — `deps/` is gitignored and absent in a fresh worktree. Leave `_build` local so the branch compiles into its own build dir.
+   - Only if the task will run `mix` (the change touches `lib/`, `test/`, or `config/`; skip this, and every `mix` command, for frontend-only work): clone the main checkout's Rust build dirs. `native/*/target` is gitignored and absent in a fresh worktree, so the first `mix` command rebuilds every crate in release mode — dozens of `rustc` at once that saturate every core on the machine (it happened on 2026-10-02 and 2026-10-20). On macOS `cp -c` is an APFS clone and costs almost no time or disk (a 1.4G `target` took under a second and 3 MB):
+
+     ```bash
+     for crate_dir in <cfg.checkout>/native/*/; do
+       crate=$(basename "$crate_dir")
+       [ -d "$crate_dir/target" ] && [ ! -e "<worktree>/native/$crate/target" ] \
+         && cp -cR "$crate_dir/target" "<worktree>/native/$crate/target"
+     done
+     uptime
+     sysctl -n hw.ncpu
+     ```
+
+     If the load average is already above the core count, another build is running — wait for it instead of piling on.
    - Only if the change touches `frontend/`: `cd <worktree>/frontend && npm ci` — `node_modules` is gitignored, and without this every command dies with `Cannot find module 'react'`.
    - Every path you read or edit from here on is **worktree-relative**. Editing the main checkout's absolute paths by mistake is the single most common failure of this skill.
 
