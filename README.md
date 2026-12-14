@@ -15,6 +15,7 @@ Personal Claude Code skills and automation.
 | `/navi3-issue-ship` | implements one researched issue in a worktree and opens a draft PR |
 | `/navi3-sync` | syncs GitHub issues into the navi project management tool |
 | `/navi-checkout` | surveys every worktree, then pushes only the local work you tick off a checklist |
+| `/wrap-up-feature` | summarises the branch's architecture, data flow and business decisions; after you reply ok, merges it into `main`, bumps the version and pushes |
 | `/tpm` | talks a feature through and writes a spec, stopping before any code |
 | `/facts` | briefs you on the critical facts and implications of an effort, before or after it is built |
 | `/bro` | restates the last message in plain language, no jargon |
@@ -36,7 +37,7 @@ The conventions this repo follows:
 | `name`, `description` | every skill. `description` is the only thing Claude sees until the skill is invoked, so it says what the skill does *and* when it applies |
 | `argument-hint` | the skills that take an argument — shown while you autocomplete `/name` |
 | `allowed-tools` | the read-only ones (`/tpm`, the three `explain-*`) — Read/Grep/Glob without a permission prompt |
-| `disable-model-invocation: true` | `/new-task`, `/navi-checkout`, `/open-gh-issue` — they push branches, open PRs, file issues. A person starts those, not Claude deciding the moment looks right |
+| `disable-model-invocation: true` | `/new-task`, `/navi-checkout`, `/open-gh-issue`, `/wrap-up-feature` — they push branches, open PRs, file issues, push `main`. A person starts those, not Claude deciding the moment looks right |
 | `disallowed-tools: AskUserQuestion` | `/navi3-sync`, `/navi3-issue-research`, `/navi3-issue-ship` — they run unattended, where a question waits forever for a person who isn't there |
 
 `/navi3-setup` and `/open-draft-pr` are deliberately left model-invocable: `/new-task` and
