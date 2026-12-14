@@ -34,7 +34,8 @@ $ARGUMENTS
 
 3. **算出新版本**：
    - 找版本放在哪：`mix.exs` 的 `version:`、`package.json`、`pyproject.toml`、`Cargo.toml`、`VERSION` 檔，或 `git tag --list 'v*' --sort=-v:refname | head -1`。
-   - 依 `origin/main..HEAD` 的 commit 類型決定升哪一碼：有 `BREAKING CHANGE` 或 `!:` 升主版號，有 `feat` 升次版號，其他升修訂號。
+   - 照專案以前的習慣升版號：用 `git tag --list 'v*' --sort=-v:refname | head -5` 看最近幾個標籤，再用 `git log --oneline <前一個標籤>..<後一個標籤>` 看每次升版之間有哪些 commit，照同樣的規律升。例如以前不管 `feat` 還是 `fix` 都只升最後一碼，這次也只升最後一碼。
+   - 只有一個標籤或完全沒有標籤、看不出習慣時，一律升最後一碼。
    - 找不到任何版本：在整理裡直說「這個專案沒有版本號」，問使用者要不要新增、放哪裡。不要自己發明一個版本檔。
 
 4. **寫給使用者看**，台灣中文、白話，就下面四段，全文 600 字以內：
@@ -84,7 +85,7 @@ $ARGUMENTS
 
    有衝突：`git merge --abort`，列出衝突的檔案，停下來問使用者。不要自己解衝突。
 
-3. **更新版本**：只改版本檔裡的那個版本號，commit：
+3. **更新版本**：有版本檔就只改裡面的版本號（同一個版本號出現在好幾個檔案，例如 `package.json`、`package-lock.json`、SKILL.md 的 `metadata.version`，就全部一起改），commit：
 
    ```
    chore(release): bump version to <新版本>
@@ -92,7 +93,9 @@ $ARGUMENTS
    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
    ```
 
-   專案原本就有 `v*` tag 才打 tag：`git tag v<新版本>`。原本沒有就不打。
+   沒有版本檔、只靠標籤記版本的專案，跳過這個 commit。
+
+   專案原本就有 `v*` 標籤才打標籤，打在 main 最新的 commit 上，用帶說明的標籤、說明就寫版本號本身：`git tag -a v<新版本> -m v<新版本>`。原本沒有就不打。
 
 4. **Push 並確認**：
 
@@ -103,6 +106,6 @@ $ARGUMENTS
    git log --oneline -3 origin/main
    ```
 
-   `origin/main` 最上面要是剛才的版本 commit，`git status -sb` 不能顯示 ahead。push 被拒（例如 main 有保護）就照實回報錯誤訊息，不要改用 force push。
+   `origin/main` 最上面要是剛才的版本 commit（沒有版本檔時是合併 commit），`git status -sb` 不能顯示 ahead。push 被拒（例如 main 有保護）就照實回報錯誤訊息，不要改用 force push。
 
 5. **回報**（簡短）：合了哪個分支、新版本號、`origin/main` 最新的 commit。分支和 worktree 留著不刪，跟使用者說可以自己刪。
