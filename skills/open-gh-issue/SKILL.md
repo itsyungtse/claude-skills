@@ -17,17 +17,40 @@ $ARGUMENTS
 
 ## 設定
 
-這台機器的路徑和帳號放在 `~/.claude/navi3-setup.json`。**第一步先讀它**：
+這台機器的路徑和帳號放在 `~/.claude/claude-skills.json`。**第一步先讀它**：
 
 ```bash
-cat ~/.claude/navi3-setup.json
+cat ~/.claude/claude-skills.json
 ```
 
-檔案不存在或壞掉：用 Skill 工具跑 **`navi3-setup`** 把它建起來，回來再繼續。
+檔案不存在、壞掉，或少了這個 skill 要用的 key：**當場問使用者補齊**，寫回檔案再繼續。這是互動式 skill，使用者就在旁邊，不要因為沒設定就停掉。
+
+- 只問缺的 key，一次問一個，用 `AskUserQuestion`、中文問。能偵測到的值放第一個選項，讓使用者確認而不是自己打。**使用者沒看過的值不要寫進去**，問不到也不要用猜的。
+- 這個 skill 用到的 key：
+
+  | key | 是什麼 | 預設值怎麼來 |
+  | --- | --- | --- |
+  | `repo` | 要操作的 GitHub repo，`owner/name` | 目前目錄的 `git remote get-url origin` 轉成 `owner/name` |
+  | `checkout` | 主 clone 的絕對路徑 | 目前目錄在 `repo` 的 clone 裡時用 `git rev-parse --show-toplevel`。確認路徑存在、而且它的 `origin` 真的指向 `repo`，任一項不對就說哪項不對、再問一次 |
+  | `pr_assignee` | PR 和 issue 指派給誰 | 預設是 `gh api user --jq .login` 拿到的帳號，但還是要問：在團隊裡通常是別人 |
+
+- 用 `Write` 把整個檔案寫回去（JSON、排版好）：原本就有的 key 照留，再加上剛問到的。這個檔案每台機器各一份，不進 git。
 
 底下寫成 `<cfg.某個 key>` 的地方，一律代換成那個檔案裡的值，不要自己推導、也不要沿用你在別的地方看過的路徑：`<cfg.repo>`、`<cfg.checkout>`、`<cfg.pr_assignee>`。
 
 `$ARGUMENTS` 裡明確指定了別的 repo 才用那個，其餘一律開在 `<cfg.repo>`。
+
+## 專案規則
+
+這個 repo 專屬的規矩（怎麼準備 worktree、怎麼建置和測試、哪些指令不能跑、哪些檔案改了要連帶做什麼）不寫在這個 skill 裡，記在 `~/.claude/claude-skills.json` 的 `project_rules`：
+
+- 值是字串陣列：一個字串就是一條規則。
+- 值是一個字串：那是使用者選來存規則的檔案的絕對路徑（例如 repo 的 `CLAUDE.md`），用 `Read` 讀它。
+- 值是空陣列 `[]`：這個 repo 沒有專屬規則。
+
+`project_rules` 不存在時，用 `AskUserQuestion` 問一次這個 repo 的專屬規則要記在哪裡：記在 `claude-skills.json` 裡（接著請使用者一條一條講，寫成字串陣列）、記在某個檔案裡（問路徑，確認檔案存在再存路徑），或是沒有（存 `[]`）。寫回檔案時其他 key 照留。
+
+開工前讀完全部規則，每一條都在它講到的那一步照做。專案規則跟下面的通用步驟衝突時，以專案規則為準。
 
 ## 規範（不可協商）
 
@@ -90,7 +113,7 @@ python3 -c 'import re,sys; print(len(re.findall(r"[一-鿿]|[A-Za-z0-9_./#@-]+",
 
    有很像的就停下來，把那個 issue 的編號和標題報給使用者，問要開新的還是補在舊的下面（`gh issue comment`）。不要自己決定開一個重複的。
 
-3. **Priority label。** `$ARGUMENTS` 有寫就照寫；沒寫就用 `AskUserQuestion` 問一次（`priority: high` / `priority: medium` / `priority: low` / 不加）。這個決定會決定 `/navi3-issue-research` 和 `/navi3-issue-ship` 會不會自動接手把它做掉，所以不要自己猜。
+3. **Priority label。** `$ARGUMENTS` 有寫就照寫；沒寫就用 `AskUserQuestion` 問一次（`priority: high` / `priority: medium` / `priority: low` / 不加），不要自己猜。
 
    只用 repo 真的有的 label：
 
@@ -120,4 +143,4 @@ python3 -c 'import re,sys; print(len(re.findall(r"[一-鿿]|[A-Za-z0-9_./#@-]+",
 
 6. **回報**（簡短）：issue URL 和編號、標題、可見內文那一行、數出來的字數（標題 N 字／內文 N 字）、加了什麼 label 和 assignee、`<details>` 裡收了哪幾段、有沒有撞到很像的舊 issue。
 
-開完就停。不要自己把 issue 關掉，也不要接著實作——要做的話另外跑 `/navi3-issue-ship` 或 `/new-task`。
+開完就停。不要自己把 issue 關掉，也不要接著實作——要做的話另外跑 `/new-task`。

@@ -15,23 +15,49 @@ $ARGUMENTS
 
 ## 設定
 
-這台機器的路徑和帳號放在 `~/.claude/navi3-setup.json`。**第一步先讀它**：
+這台機器的路徑和帳號放在 `~/.claude/claude-skills.json`。**第一步先讀它**：
 
 ```bash
-cat ~/.claude/navi3-setup.json
+cat ~/.claude/claude-skills.json
 ```
 
-檔案不存在或壞掉：用 Skill 工具跑 **`navi3-setup`** 把它建起來，回來再繼續。這是互動式 skill，使用者就在旁邊，不要因為沒設定就停掉。
+檔案不存在、壞掉，或少了這個 skill 要用的 key：**當場問使用者補齊**，寫回檔案再繼續。這是互動式 skill，使用者就在旁邊，不要因為沒設定就停掉。
+
+- 只問缺的 key，一次問一個，用 `AskUserQuestion`、中文問。能偵測到的值放第一個選項，讓使用者確認而不是自己打。**使用者沒看過的值不要寫進去**，問不到也不要用猜的。
+- 這個 skill 用到的 key：
+
+  | key | 是什麼 | 預設值怎麼來 |
+  | --- | --- | --- |
+  | `repo` | 要操作的 GitHub repo，`owner/name` | 目前目錄的 `git remote get-url origin` 轉成 `owner/name` |
+  | `base_branch` | PR 要開去、worktree 從哪裡分出來的 branch，**不一定**是 repo 的預設 branch | 一定要問。用 `gh api repos/<repo>/branches --paginate --jq '.[].name'` 列出真的 branch 給使用者挑，原本的值排第一、預設 branch 排第二。**不要默默用預設 branch**：團隊常把工作疊在 release branch 上，預設 branch 遠遠落後，選錯每個 PR 都會開到錯的地方 |
+  | `checkout` | 主 clone 的絕對路徑 | 目前目錄在 `repo` 的 clone 裡時用 `git rev-parse --show-toplevel`。確認路徑存在、而且它的 `origin` 真的指向 `repo`，任一項不對就說哪項不對、再問一次 |
+  | `worktrees_dir` | worktree 開在哪個資料夾底下 | `<checkout 的上一層>/<repo 名稱>-worktrees`。不用先建資料夾，`git worktree add` 會建 |
+  | `github_login` | `gh` 登入的帳號 | `gh api user --jq .login`，不用問。這行失敗就叫使用者跑 `gh auth login`，然後停 |
+  | `pr_assignee` | PR 和 issue 指派給誰 | 預設 `github_login`，但還是要問：在團隊裡通常是別人 |
+
+- 用 `Write` 把整個檔案寫回去（JSON、排版好）：原本就有的 key 照留，再加上剛問到的。這個檔案每台機器各一份，不進 git。
 
 底下寫成 `<cfg.某個 key>` 的地方，一律代換成那個檔案裡的值，不要自己推導、也不要沿用你在別的地方看過的路徑：`<cfg.repo>`、`<cfg.base_branch>`、`<cfg.checkout>`、`<cfg.worktrees_dir>`、`<cfg.github_login>`、`<cfg.pr_assignee>`。
 
-**base branch 一律用 `<cfg.base_branch>`**，不要改用 repo 的預設 branch——這個 repo 的預設 branch 落後很多，走錯 PR 就開到錯的地方去了。
+**base branch 一律用 `<cfg.base_branch>`**，不要改用 repo 的預設 branch——repo 的預設 branch 常常遠遠落後，走錯 PR 就開到錯的地方去了。
 
 其餘 `<...>` 是要你當下填的東西（`<slug>`、`<branch>`、`<NUMBER>`），跟設定無關。
 
+## 專案規則
+
+這個 repo 專屬的規矩（怎麼準備 worktree、怎麼建置和測試、哪些指令不能跑、哪些檔案改了要連帶做什麼）不寫在這個 skill 裡，記在 `~/.claude/claude-skills.json` 的 `project_rules`：
+
+- 值是字串陣列：一個字串就是一條規則。
+- 值是一個字串：那是使用者選來存規則的檔案的絕對路徑（例如 repo 的 `CLAUDE.md`），用 `Read` 讀它。
+- 值是空陣列 `[]`：這個 repo 沒有專屬規則。
+
+`project_rules` 不存在時，用 `AskUserQuestion` 問一次這個 repo 的專屬規則要記在哪裡：記在 `claude-skills.json` 裡（接著請使用者一條一條講，寫成字串陣列）、記在某個檔案裡（問路徑，確認檔案存在再存路徑），或是沒有（存 `[]`）。寫回檔案時其他 key 照留。
+
+開工前讀完全部規則，每一條都在它講到的那一步照做。專案規則跟下面的通用步驟衝突時，以專案規則為準。
+
 ## Steps
 
-1. **先講一下你要怎麼做。** 一到三句：改哪幾個檔案、branch 名稱、怎麼驗證。任務牽涉超過三、四個檔案，或要改 schema、agent prompt、workflow preset 這類影響已出貨資料的東西，先讀相關程式碼再講，不要憑猜。
+1. **先講一下你要怎麼做。** 一到三句：改哪幾個檔案、branch 名稱、怎麼驗證。任務牽涉超過三、四個檔案，或要改 schema 這類會影響已上線資料的東西，先讀相關程式碼再講，不要憑猜。
 
 2. **開 worktree**，base 要現拉：
 
@@ -45,38 +71,17 @@ cat ~/.claude/navi3-setup.json
    `<type>/<slug>` 走 Conventional Commits——`fix/`、`feat/`、`refactor/`、`chore/` 加一個描述這次改動的英文 kebab slug（例如 `fix/workflow-loop-branch-wiring`）。任務是中文也要翻成英文 slug。**絕不**從自動產生的 `claude/<slug>` branch 開 PR。路徑或 branch 已存在就換一個名字，不要重用。
 
 3. **跑任何東西之前先把 worktree 設好：**
-   - `ln -s <cfg.checkout>/deps <worktree>/deps`——`deps/` 是 gitignored，新 worktree 裡沒有。`_build` 留在本地，讓這個 branch 編到自己的 build dir。
-   - 只有任務會跑 `mix`（動到 `lib/`、`test/`、`config/`）才需要這條；純前端的任務整條跳過，也不要跑任何 `mix`。把主 checkout 的 Rust build 目錄 clone 過來：`native/*/target` 是 gitignored，新 worktree 裡沒有，第一個 `mix` 指令就會把每個 crate 用 release 模式重編一遍，一次起幾十個 `rustc`，把整台機器的 CPU 吃滿（2026-10-02、2026-10-20 各發生過一次）。macOS 的 `cp -c` 是 APFS clone，幾乎不花時間也不佔空間（實測 1.4G 的 `target` 不到 1 秒、只多用 3 MB）：
-
-     ```bash
-     for crate_dir in <cfg.checkout>/native/*/; do
-       crate=$(basename "$crate_dir")
-       [ -d "$crate_dir/target" ] && [ ! -e "<worktree>/native/$crate/target" ] \
-         && cp -cR "$crate_dir/target" "<worktree>/native/$crate/target"
-     done
-     uptime
-     sysctl -n hw.ncpu
-     ```
-
-     `uptime` 的 load average 如果已經高過核心數，代表別處正在編，等它退下來再跑 `mix`，不要疊上去。
-   - 只有改動碰到 `frontend/` 才需要：`cd <worktree>/frontend && npm ci`——`node_modules` 是 gitignored，沒跑這個每個指令都會死在 `Cannot find module 'react'`。
+   - 被 gitignore 的東西（相依套件、build 產物）新 worktree 裡都沒有。專案規則有寫 worktree 要怎麼準備就照做；沒寫就照 repo 自己的說明（README、lockfile）準備，只準備這次任務會用到的部分。
    - 從這裡開始，你讀或改的每一個路徑都是 **worktree 相對的**。誤改主 checkout 的絕對路徑是這個 skill 最常見的失敗。
 
-4. **實作任務。** 自己寫，不要派 subagent。守這個 repo 的規矩：
-   - **後端程式碼要有測試。** 動到 `lib/` 的改動要附一個 ExUnit 測試，蓋住它改變的行為——新函式、變掉的回傳形狀、之後可能被默默改壞的 schema 或 contract。該 module 已有測試檔就放進去。優先寫純 `async: true` 的單元測試，勝過依賴 DB 或 conn 的；真的非得要 live conn/DB 而 repo 又沒有現成 harness，就在回報裡講清楚，不要塞一個永遠不會跑的測試。純前端改動不強制，但 repo 已經在測同類程式碼的話還是要跟上。
-   - Migration 的 `YYYYMMDDHHMMSS` timestamp 要排在 `priv/repo/migrations/` 現有所有檔案**之後**。
-   - 改 `node_ui_schemas.ex`、node catalog、agent template seeds、workflow presets，沒有一起出一個 re-seed migration 就等於沒改——前端和 agent 是從 DB 讀的，不是從 module。
+4. **實作任務。** 自己寫，不要派 subagent。守專案規則，再加上這幾條：
+   - **後端程式碼要有測試。** 用 repo 現有的測試框架，附一個測試蓋住它改變的行為——新函式、變掉的回傳形狀、之後可能被默默改壞的 schema 或 contract。該 module 已有測試檔就放進去。優先寫不依賴 DB 或網路的單元測試；真的非得要而 repo 又沒有現成的測試環境，就在回報裡講清楚，不要塞一個永遠不會跑的測試。純前端改動不強制，但 repo 已經在測同類程式碼的話還是要跟上。
    - UI 程式碼、log 字串、commit message 都不要 emoji。
-   - **不要**對不是你新建的檔案跑 `mix format`——這個 repo 不是 `.formatter.exs`-clean，跑下去會把整個檔案重寫成上千行的 diff。手術式編輯。
+   - 手術式編輯，只改你要改的那幾行。
    - Diff 控制在任務範圍內。不順手清理旁邊的程式碼，不做沒被要求的抽象。
    - 任何需要產品面或架構面拍板的事，停下來問使用者，不要自己選。
 
-5. **驗證，並且要有真實輸出。** `mix precommit` 在這個 repo 過不了（既有 warning 和 format drift），所以它不是門檻。跑跟改動相關的：
-   - Elixir：`mix compile`，然後 `mix test <你動到的測試檔>`（步驟 3 的 clone 要先做完）。**絕不跑整套 `mix test`**。只改了 `lib/` 沒動測試檔，就跑 `lib/` 對應路徑下的測試檔；找不到對應的測試就不跑，在 Notes 說明。
-   - 前端：`cd frontend && npx tsc --noEmit`；改動可能影響 build 就再加 `npm run build`。
-   - 動到 agent prompt 或 tool surface：`mix navi.eval --case <file>/<case>`。
-   - **不要**跑 `mix ecto.migrate`——app 開機時會自己對 `gaia_dev` migrate，而且 worktree 裡的 migration 主 checkout 也看不到。
-   - RAG fixture 測試掛在 tantivy lock 是 dev server 佔著 `/tmp`（issue #244），不是你這次改動造成的。
+5. **驗證，並且要有真實輸出。** 跑跟改動相關的檢查：編譯或型別檢查，加上你動到的測試檔。專案規則有指定驗證指令就用那些。**絕不跑整套測試**；只改了程式碼沒動測試檔，就跑它對應的測試檔，找不到對應的測試就不跑，在 Notes 說明。
 
    接著用 Skill 工具跑 **`/code-review`**，範圍 `git diff origin/<cfg.base_branch>`，working directory 設在 worktree。範圍內又明確壞掉的自己修，修完重跑那項檢查；需要人拍板的就回報，不要自己決定。
 

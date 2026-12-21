@@ -14,19 +14,43 @@ $ARGUMENTS
 
 ## 設定
 
-這台機器的路徑和帳號放在 `~/.claude/navi3-setup.json`。**第一步先讀它**：
+這台機器的路徑和帳號放在 `~/.claude/claude-skills.json`。**第一步先讀它**：
 
 ```bash
-cat ~/.claude/navi3-setup.json
+cat ~/.claude/claude-skills.json
 ```
 
-檔案不存在或壞掉：用 Skill 工具跑 **`navi3-setup`** 把它建起來，回來再繼續。
+檔案不存在、壞掉，或少了這個 skill 要用的 key：**當場問使用者補齊**，寫回檔案再繼續。這是互動式 skill，使用者就在旁邊，不要因為沒設定就停掉。
+
+- 只問缺的 key，一次問一個，用 `AskUserQuestion`、中文問。能偵測到的值放第一個選項，讓使用者確認而不是自己打。**使用者沒看過的值不要寫進去**，問不到也不要用猜的。
+- 這個 skill 用到的 key：
+
+  | key | 是什麼 | 預設值怎麼來 |
+  | --- | --- | --- |
+  | `repo` | 要操作的 GitHub repo，`owner/name` | 目前目錄的 `git remote get-url origin` 轉成 `owner/name` |
+  | `base_branch` | PR 要開去、worktree 從哪裡分出來的 branch，**不一定**是 repo 的預設 branch | 一定要問。用 `gh api repos/<repo>/branches --paginate --jq '.[].name'` 列出真的 branch 給使用者挑，原本的值排第一、預設 branch 排第二。**不要默默用預設 branch**：團隊常把工作疊在 release branch 上，預設 branch 遠遠落後，選錯每個 PR 都會開到錯的地方 |
+  | `github_login` | `gh` 登入的帳號 | `gh api user --jq .login`，不用問。這行失敗就叫使用者跑 `gh auth login`，然後停 |
+  | `pr_assignee` | PR 和 issue 指派給誰 | 預設 `github_login`，但還是要問：在團隊裡通常是別人 |
+
+- 用 `Write` 把整個檔案寫回去（JSON、排版好）：原本就有的 key 照留，再加上剛問到的。這個檔案每台機器各一份，不進 git。
 
 底下寫成 `<cfg.某個 key>` 的地方，一律代換成那個檔案裡的值，不要自己推導、也不要沿用你在別的地方看過的路徑：`<cfg.repo>`、`<cfg.base_branch>`、`<cfg.github_login>`、`<cfg.pr_assignee>`。
 
-**base branch 一律用 `<cfg.base_branch>`**，不要改用 repo 的預設 branch——這個 repo 的預設 branch 落後很多，走錯 PR 就開到錯的地方去了。
+**base branch 一律用 `<cfg.base_branch>`**，不要改用 repo 的預設 branch——repo 的預設 branch 常常遠遠落後，走錯 PR 就開到錯的地方去了。
 
 其餘 `<...>` 是要你當下填的東西（`<branch>`、`<slug>`、`<NUMBER>`），跟設定無關。
+
+## 專案規則
+
+這個 repo 專屬的規矩（怎麼準備 worktree、怎麼建置和測試、哪些指令不能跑、哪些檔案改了要連帶做什麼）不寫在這個 skill 裡，記在 `~/.claude/claude-skills.json` 的 `project_rules`：
+
+- 值是字串陣列：一個字串就是一條規則。
+- 值是一個字串：那是使用者選來存規則的檔案的絕對路徑（例如 repo 的 `CLAUDE.md`），用 `Read` 讀它。
+- 值是空陣列 `[]`：這個 repo 沒有專屬規則。
+
+`project_rules` 不存在時，用 `AskUserQuestion` 問一次這個 repo 的專屬規則要記在哪裡：記在 `claude-skills.json` 裡（接著請使用者一條一條講，寫成字串陣列）、記在某個檔案裡（問路徑，確認檔案存在再存路徑），或是沒有（存 `[]`）。寫回檔案時其他 key 照留。
+
+開工前讀完全部規則，每一條都在它講到的那一步照做。專案規則跟下面的通用步驟衝突時，以專案規則為準。
 
 ## 開始之前
 
@@ -38,7 +62,7 @@ cat ~/.claude/navi3-setup.json
   ```
 
   `fix/`、`feat/`、`refactor/`、`chore/` 加一個描述這次改動的英文 kebab slug（例如 `fix/workflow-loop-branch-wiring`）。任務是中文也要翻成英文 slug。
-- 改動還沒驗證過就先驗證：Elixir 跑 `mix compile` 和 `mix test <你動到的測試檔>`，前端跑 `cd frontend && npx tsc --noEmit`。`mix precommit` 在這個 repo 過不了（既有 warning 和 format drift），不是門檻。**絕不回報一個你拿不出輸出的檢查**；沒過又超出範圍就照樣開 draft PR，在 Notes 直說哪裡沒過。
+- 改動還沒驗證過就先驗證：跑跟改動相關的編譯或型別檢查，加上你動到的測試檔；專案規則有指定驗證指令就用那些。**絕不回報一個你拿不出輸出的檢查**；沒過又超出範圍就照樣開 draft PR，在 Notes 直說哪裡沒過。
 
 ## Steps
 
